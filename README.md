@@ -2,6 +2,8 @@
 
 A reusable setup for running multi-agent sprints in **T3 Code** across Claude, Codex, and Antigravity without conflicting rules, runaway context, or copy-pasting findings between threads.
 
+**[Download the latest ZIP](https://github.com/trackukraine/t3-captain-starter-kit/releases/latest/download/t3-captain-starter-kit.zip)**
+
 New to T3 Code? Open [START-HERE.md](./START-HERE.md) for a single paste that lets your agent install and configure everything for you.
 
 ## What is inside
