@@ -1,0 +1,48 @@
+# Project agent rules (`AGENTS.md`)
+
+Single source of truth for every AI agent working in this repository (Claude, Codex, Antigravity, etc.). Keep this file short and focused on judgment, paths, commands, and guardrails. Move repeatable mechanical checks into scripts and tests instead of adding prose here.
+
+## 1. Repository map and lock roots
+
+Use repo-relative paths here so committing `AGENTS.md` never leaks local usernames or machine paths.
+
+- Default branch: `[CUSTOMIZE: main]`
+- Key directories:
+  - `[CUSTOMIZE: src/ - application code]`
+  - `[CUSTOMIZE: tests/ - automated checks]`
+  - `[CUSTOMIZE: scripts/ - build, lint, and hygiene scripts (including hygiene_gate.py)]`
+  - `tasks/` - sprint state files, wave specs, and audit reports
+- Writer lock roots (1 writer per root unless using git worktrees):
+  - `[CUSTOMIZE: . (primary repo root)]`
+  - `[CUSTOMIZE: docs/ or sibling build root if separate]`
+- Installed skills: `.agents/skills/` (mirrored to `.claude/skills/` for Claude Code, or global per provider table).
+
+## 2. Standard commands (run before handing back)
+
+- Install / setup: `[CUSTOMIZE: npm install]`
+- Fast lint / typecheck: `[CUSTOMIZE: npm run lint && npm run typecheck]`
+- Tests: `[CUSTOMIZE: npm test]`
+- Hygiene gate: `python3 scripts/hygiene_gate.py .`
+- Dry-run build / verify: `[CUSTOMIZE: npm run build]`
+- Live deploy (human approval required): `[CUSTOMIZE: ./deploy.sh]`
+
+## 3. Hard guardrails (never violate without explicit approval)
+
+1. **No unapproved production actions:** never run live deploys, publish packages, run destructive migrations, or push/force-push to protected branches without approval.
+2. **No silent deletions:** do not delete user files, database rows, or backups unless explicitly requested.
+3. **No secrets in chat, code, or git:** never print, commit, or hardcode API keys, tokens, or credentials. Use T3 Code's `request_secret` or environment variables.
+4. **Verify before claiming done:** run the build, lint, and test commands and report exit status and outputs. If a check was not run, write `not run`.
+5. **Scope discipline:** change only the files owned by your current task. Never bundle unrelated refactors or a second batch into the same thread.
+
+## 4. Multi-agent workflow
+
+- One thread, one bounded task. Persist sprint state in `tasks/` and rotate coordinator threads around ~15 turns, ~100 tool calls, or first compaction.
+- Use deterministic scripts for mechanical checks and fast subagents for read-only searches.
+- Run an independent review on a distinct model family (`delegate_task`) before queuing non-trivial work for human sign-off.
+- Shift left: when the same mechanical mistake happens twice, encode it in a test or script with `--self-test` and remove the prose reminder.
+
+## 5. Output style
+
+- Plain, concise English. No filler, slogans, or em-dashes.
+- In chat replies, link files you created, edited, or cited by absolute path so they open in T3 Code; inside committed repo files, keep links repo-relative.
+- `[CUSTOMIZE: add any project-specific coding, writing, or UI rules here]`

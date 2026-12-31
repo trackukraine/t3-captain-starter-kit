@@ -1,0 +1,19 @@
+# Start here (no terminal needed)
+
+1. Unzip `t3-captain-starter-kit` into a normal folder with no spaces in the path (for example `~/t3-captain-starter-kit`; avoid spaces so shell snippets do not break, and note macOS may ask for permission if left in `~/Downloads`).
+2. Open **T3 Code**, enable the providers you use (Claude, Codex, Antigravity, etc.) in Settings, and open a fresh thread inside your main project folder (not a Scratch thread if you want project-scoped skills).
+3. Use default or full-access runtime mode (narrower modes pause for approval on every write and block `t3_mcp_server_update`).
+4. Paste the message below into that thread, replacing the path with where you unzipped this folder:
+
+```text
+Read `/path/to/t3-captain-starter-kit` (start with `README.md`, `T3-CHEATSHEET.md`, and `PROMPTS.md`).
+
+Help me set up T3 Code in three steps:
+1. Inspect my setup (`orchestrator_capabilities`, `t3_project_list`, `t3_mcp_servers_read`) without changing anything yet.
+2. Ask me the short setup questions from Prompt 1 (projects, builder vs. reviewer models, project vs. global skill install, escalation rules, and whether this is a UI project that needs `DESIGN.md`).
+3. Once I answer, install the skills for my enabled providers, create `AGENTS.md` plus short `CLAUDE.md` and `GEMINI.md` pointers, copy the templates and `scripts/hygiene_gate.py`, and walk me into Prompt 2 (MCP servers) and Prompt 3 (existing workstreams).
+```
+
+Your T3 agent will handle the file layout, provider links, project registration, and MCP setup for you. On Windows without Developer Mode enabled, copy skill folders instead of symlinking them.
+
+Want a quick overview before you paste? Skim [T3-CHEATSHEET.md](./T3-CHEATSHEET.md).

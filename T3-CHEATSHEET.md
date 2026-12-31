@@ -1,0 +1,51 @@
+# T3 Code field guide
+
+The core T3 mechanics that keep multi-agent work calm, cheap on quota, and out of each other's way.
+
+## 1. Threads, subagents, and git worktrees
+
+| Tool | When to use it |
+|---|---|
+| `t3_thread_launch` | One bounded milestone or workstream visible in your sidebar. Set `notifyOnCompletion: true` so the first run wakes your Captain when done. Omit `message` to create an idle thread. |
+| Native subagent | Quick, read-only file searches or inventories inside a task thread on a fast model. |
+| `delegate_task` | Cross-model adversarial review on a different model family, 2-model stuck-bug diagnosis, or an isolated background task. Call `orchestrator_capabilities` once per thread first. |
+| `workspaceStrategy: { type: "worktree" }` | Whenever two coding threads edit the same Git repo in parallel. Never run `git worktree add` by hand for a T3 thread. |
+
+**Worktree base rule:** `workspaceStrategy` does not copy uncommitted edits, and independent work defaults to the remote branch (`startFromOrigin: true`). Commit any spec or state file before launching a worktree builder that reads it. For stacked milestones (for example M1 on top of unpushed M0), pass the local `baseRef` with `startFromOrigin: false`.
+
+## 2. Wakeups and fix loops
+
+`notifyOnCompletion: true` wakes the Captain once when a launched thread's **first** run finishes (best effort). For later fix turns sent with `t3_thread_send`:
+- Messaging a finished delegated child starts a new task and returns a `taskId` whose completion wakes the Captain.
+- Messaging a top-level builder thread does not re-arm `notifyOnCompletion`. Follow that turn with `t3_thread_wait` (up to `45000` ms; if it returns `next`, end your turn and let T3 wake you) or launch a fresh fix thread with `notifyOnCompletion: true`. Never poll with `sleep`.
+
+## 3. Model and quota routing
+
+Launched threads inherit the Captain's model and runtime mode by default and cannot exceed the Captain's mode. Pass `modelSelection: { instanceId, model, options }` on `t3_thread_launch` (or `target` on `delegate_task`) using exact IDs from `orchestrator_capabilities`.
+
+| Role | Model tier | Reason |
+|---|---|---|
+| Search, inventory, formatting | Fast/light (`flash`, `haiku`, `mini`) | Keeps bulky intermediate reads out of main threads at lower token cost |
+| Primary builder and Captain | Workhorse flagship (Gemini, Codex, Sonnet) | Strong execution without draining tightest-quota models |
+| Adversarial audit (code or high-stakes docs) | Distinct flagship family in a short, fresh thread | Catches builder blind spots while keeping review context short |
+| Stuck bug (failed twice on one model) | 2-model independent diagnosis | Isolate the first factual disagreement and test it experimentally instead of running a 4-model council |
+
+## 4. Shared rules and skill paths
+
+Put standing rules in one `AGENTS.md`. Keep `CLAUDE.md` and `GEMINI.md` as short pointers (or `@AGENTS.md` imports for Claude Code and Gemini CLI).
+
+Keep skills under ~50 lines in `SKILL.md` with phase-specific checklists in `references/*.md`, and mirror/symlink them cleanly across your enabled providers (see the provider table in [README.md](./README.md)). Disable unused global plugins so they do not crowd out your real skills.
+
+## 5. MCP servers and secrets
+
+- Add or edit MCPs with `t3_mcp_server_update` (never hand-edit `settings.json`). Scope project-only MCPs with `projectId`.
+- Store API keys, tokens, and OAuth secrets through `request_secret` (`{ secretRef }`). GUI apps launched from the macOS Dock do not load `.zshrc` exports, so `${ENV_VAR}` only works if set in the GUI environment.
+- For stdio MCPs (`npx`, `node`, `uvx`), find the binary with `command -v npx` (covers Homebrew, nvm, and volta) and pass an explicit `env.PATH` including that directory.
+
+## 6. Daily flow and built-in T3 extras
+
+1. Plan read-only first (`tasks/_MILESTONE_SPEC_TEMPLATE.md`) so every builder has explicit owned files and verify commands.
+2. Talk to one Captain thread. Review one Decision Queue (works well from mobile) and batch live deploys at one Release Sign-Off Desk.
+3. Rotate the Captain thread at ~15 turns, ~100 tool calls, or first compaction, and settle finished waves with `t3_thread_organize`.
+4. Built-in T3 tools worth using: `preview_*` (shared live browser), `html_preview` / `html_render` (inline HTML charts without a local server), and `schedule_task` (recurring read-only friction audits).
+5. Before trusting any green check, read the 6 false-pass test traps in `skills/deliverable-quality/references/adversarial-and-blind-audit.md` and see `templates/hygiene_gate.py` for a working `--self-test` gate.

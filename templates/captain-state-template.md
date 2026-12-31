@@ -1,0 +1,55 @@
+# Sprint captain state: <Sprint Name>
+
+- Status: `active` | `waiting_for_decision` | `done`
+- Last updated: YYYY-MM-DD HH:MM
+- Active Captain thread: `<verbatim T3 thread link>`
+- Rotation count: 1
+- Repo / base commit: `<branch> @ <short-sha>`
+- Wave spec file: `tasks/<date>-<wave>-spec.md`
+
+## 1. Decision queue (for human)
+
+- Ready for decision:
+  - *(None yet)*
+- In flight:
+  - *(None yet)*
+- Blocked / needs ruling:
+  - *(None yet)*
+
+## 2. Writer lock table (1 writer per root, at most 2 heavy jobs)
+
+| Root / worktree | Locked by (thread link) | Mode (`writer` / `read-only`) | Heavy job? (`yes`/`no`) | Since |
+|---|---|---|---|---|
+| `[repo root]` | *(free)* | - | no | - |
+
+- Current heavy-job count: `0 / 2`
+
+## 3. Milestone and cross-model audit tracker
+
+| Milestone | Scope | Builder thread | Dry-run verify (immutability OK?) | Adversarial audit (model + verdict) | Re-check | Status |
+|---|---|---|---|---|---|---|
+| M0 | `<deliverable>` | `<link>` | `pending` | `pending` | `n/a` | `queued` |
+| M1 | `<deliverable>` | `<link>` | `pending` | `pending` | `n/a` | `queued` |
+
+## 4. Release Sign-Off Desk (batch live approvals here)
+
+| Milestone | What changed | Dry-run + audit verdict | Live command / merge action | Rollback command / backup path | Approved? |
+|---|---|---|---|---|---|
+| *(none ready yet)* | - | - | - | - | `pending` |
+
+## 5. Deploy-to-staging map (for safe cleanup)
+
+| Release timestamp | Target | Commit / version | Dry-run / staging dir | Cleanup status |
+|---|---|---|---|---|
+| *(none yet)* | - | - | - | - |
+
+## 6. Key decisions made
+
+- YYYY-MM-DD: `<concise record of user ruling or architectural decision>`
+
+## 7. Next step (for Captain rotation)
+
+Write this so a fresh Captain thread can take over without reading prior chat history:
+1. `<next action>`
+2. `<threads currently awaited>`
+3. `<open blockers or Sign-Off Desk items pending>`

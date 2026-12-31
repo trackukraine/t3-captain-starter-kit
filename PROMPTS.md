@@ -1,0 +1,178 @@
+# Copy-paste prompts for T3 Code
+
+Paste these directly into T3 Code. Track A sets up a new workspace and runs sprints. Track B cleans up skills/agents and audits deliverables.
+
+New to T3? Use the single-paste kickoff in [START-HERE.md](./START-HERE.md) first.
+
+---
+
+# Track A: Day-1 setup and sprint execution
+
+## Prompt 1: Day-1 bootstrap (projects, agents, rules, skills)
+
+*Run this first in your main project (default or full-access runtime mode).*
+
+```text
+Set up my T3 Code workspace so all enabled agents share one set of rules, skills, and project settings.
+
+First inspect my environment read-only:
+1. Call `orchestrator_capabilities`, `t3_project_list`, and `t3_mcp_servers_read`.
+2. Check my workspace and home directory for existing `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/skills/`, `.claude/skills/`, `~/.gemini/config/skills/`, `~/.claude/skills/`, `~/.codex/skills/`, and `tasks/`.
+
+Then ask me up to 6 concise questions:
+- Which local project folders/repos to register in T3 (plus tracked folders or saved scripts like dev/test/build).
+- Preferred builder model, distinct adversarial reviewer model, and fast subagent model.
+- Project-scoped vs. global skill install (and whether to copy or symlink for Claude Code / Codex / Antigravity per the kit's provider table).
+- Hard escalation rules (live deploys, pushes to main, deletes, domain rules).
+- Whether this is a web/UI project that should get `DESIGN.md` from `templates/DESIGN-starter.md`.
+- Any standing coding or writing preferences.
+
+Once I answer:
+1. Register or update projects with `t3_project_create` / `t3_project_update`.
+2. Create one canonical `AGENTS.md` (repo-relative paths, build/test commands, lock roots, escalation rules) and short `CLAUDE.md` and `GEMINI.md` pointers to it.
+3. Install `t3-captain`, `deliverable-quality`, and `unslop` into the chosen skill directories for every enabled provider. If I chose global install, update any skill paths in my prompts/pointers to match.
+4. Copy `captain-state-template.md` -> `tasks/_CAPTAIN_TEMPLATE.md`, `milestone-spec-template.md` -> `tasks/_MILESTONE_SPEC_TEMPLATE.md`, `hygiene_gate.py` -> `scripts/hygiene_gate.py` (and `DESIGN-starter.md` -> `DESIGN.md` if UI). Run `python3 scripts/hygiene_gate.py --self-test` to verify it passes.
+5. Report clickable file paths for everything created or changed.
+```
+
+---
+
+## Prompt 2: Wire up and verify MCP servers
+
+```text
+Configure my MCP servers natively in T3 Code so every enabled agent can use them.
+
+First inspect `t3_mcp_servers_read` (environment-wide and per project) and check any existing local MCP configs from Claude, Cursor, or Codex read-only (never print or echo secrets).
+
+Ask me:
+1. Which MCP servers belong across all projects vs. scoped to a specific `projectId`.
+2. Which servers need API keys, tokens, or OAuth credentials.
+
+Once confirmed:
+- Configure each server with `t3_mcp_server_update` (never edit `settings.json`).
+- Use `request_secret` (`{ secretRef }`) for every token or OAuth secret. Do not rely on `.zshrc` exports for GUI-launched T3 unless set in the GUI environment.
+- For stdio servers (`npx`, `node`, `uvx`), resolve the real binary path via `command -v` and pass an explicit `env.PATH` containing that directory.
+- Verify each registered server and return a table: name, scope, transport, status.
+```
+
+---
+
+## Prompt 3: Organize existing workstreams into idle threads
+
+```text
+Map my active workstreams into clean, idle T3 threads so nothing starts running until I kick it off.
+
+1. Scan my registered project(s) for active git branches, recent commits, open task docs, and these ongoing items:
+   - [List 2-5 active features, bugs, or research tracks]
+2. Propose one top-level thread per workstream with title, `modelSelection` (from `orchestrator_capabilities`), and `root` vs. `worktree` (`workspaceStrategy`), flagging any overlapping directories.
+3. Launch them idle (omit `message` in `t3_thread_launch`) and return their clickable links plus which one to start first.
+```
+
+---
+
+## Prompt 4: Plan a wave spec (read-only)
+
+*Run this before multi-milestone coding so builders have explicit owned files and verify commands.*
+
+```text
+Run a read-only planning pass for [project / goal] using `tasks/_MILESTONE_SPEC_TEMPLATE.md`.
+
+1. Inspect the codebase, build/test scripts, and `git status` from disk. Do not edit code or deploy.
+2. Break the work into 2-5 bounded milestones (`M0` foundation/gate first, `M1..Mn` features, final perf/pruning pass).
+3. Give each milestone: deliverable, owned files, do-not-touch boundaries, `root` vs. `worktree` (`baseRef` and `startFromOrigin`), verification commands (including dry-run immutability), rollback path, and adversarial audit model.
+4. Save to `tasks/<date>-<wave>-spec.md` and return a concise summary for my sign-off.
+```
+
+---
+
+## Prompt 5: Run a sprint with a Captain thread
+
+```text
+Act as my Captain thread for this sprint following `t3-captain` (`SKILL.md` and its references) and `AGENTS.md`.
+
+- **Spec / goal:** [Link to `tasks/<date>-<wave>-spec.md` or list milestones]
+- **State file:** Copy `tasks/_CAPTAIN_TEMPLATE.md` to `tasks/<date>-<sprint>-captain-state.md` and keep it current.
+- **Reviewer model:** [Distinct model family from `orchestrator_capabilities`, e.g., Claude Opus/Sonnet or Codex]
+
+Start by checking `orchestrator_capabilities`, committing any uncommitted spec file needed by worktree builders, confirming the lock table, and launching Wave 1 (or proposing it if no spec exists yet).
+```
+
+---
+
+# Track B: Fix up skills, agents, and deliverables
+
+## Prompt 6: Harness ablation and skill cleanup
+
+```text
+Run a read-only harness ablation audit following `deliverable-quality/references/harness-ablation-and-pruning.md`.
+
+1. Inventory instruction files, skills, synced copies, global plugins, and MCPs across my workspace and home directory (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.agents/skills/`, `.claude/skills/`, `~/.gemini/config/skills/`, `~/.claude/`, `~/.codex/`, `t3_mcp_servers_read`). Report file counts and byte footprint by layer.
+2. Flag contradictions, duplicated rules, skills over ~80 lines in `SKILL.md`, prose rules that belong in a `--self-test` script, and unused plugins/MCPs.
+3. Save the plan to `tasks/<date>-harness-ablation.md` and wait for my approval before modifying anything.
+```
+
+---
+
+## Prompt 7: Frontend and UI craft upgrade
+
+```text
+Upgrade this frontend's design craft and automated checks following `deliverable-quality/references/ui-craft-and-design-system.md`.
+
+1. Create or audit `DESIGN.md` (copying `templates/DESIGN-starter.md` from the kit if none exists yet) and verify `npx -y @google/design.md lint DESIGN.md` passes with 0 errors and 0 warnings.
+2. Run `npx -y modern-web-guidance@latest legacy-scan` read-only and add/verify a fast static JS/TS linter (`oxlint` or existing linter) in the dry-run verify script.
+3. Audit key screens for anti-slop UI issues, capture opening and scrolled desktop (light + dark) and mobile (`390px`) Playwright screenshots, and report findings as Blocker / Polish / Note.
+4. Dry-run only; do not deploy live without approval.
+```
+
+---
+
+## Prompt 8: Adversarial deliverable audit (code or documents)
+
+```text
+Run a read-only independent adversarial audit of [path / PR / deliverable] using `deliverable-quality/references/adversarial-and-blind-audit.md`. Delegate to a distinct model family via `delegate_task` (`orchestrator_capabilities` first) if available.
+
+- **Mode:** [Mode B (5-lens code/release audit + 6 false-pass test traps) OR Mode C (blind-first second reader on raw sources before opening draft; full flagship model only; also apply `unslop` if prose cleanup is needed)]
+
+Report findings as Blocker / Polish / Note with file paths and line numbers. Do not edit files in this pass.
+```
+
+---
+
+## Prompt 9: Post-wave perf and pruning pass
+
+```text
+Run a dedicated post-wave perf and pruning pass on [project / directory]. Do not add features.
+
+1. Measure baseline bundle/asset sizes, build/test times, and runtime/layout metrics (CLS, paint/startup time, query counts).
+2. Remove dead code, unused CSS/JS/assets, and obsolete staging folders (never delete user data or rollback backups), and fix performance regressions.
+3. Run the full dry-run verification suite and report a before-vs-after metrics table. Hold live deploy/push for approval.
+```
+
+---
+
+## Prompt 10: Read-only tool, article, or repo triage
+
+```text
+Run a read-only triage on these links/tools:
+- [Paste 1-5 URLs, repos, posts, or MCP servers]
+
+Compare them against my real stack and installed skills:
+1. Read the actual linked resources directly.
+2. Separate what is already covered, what does not fit our stack (reject bloat), and the 1-3 genuine wins worth adopting.
+3. For each win, state the concrete problem it solves on our codebase (run a quick read-only CLI probe if applicable) and the smallest integration point. Wait for my go-ahead before installing or editing anything.
+```
+
+---
+
+## Prompt 11: Weekly or post-sprint friction audit
+
+*Run after a sprint or schedule weekly via `schedule_task`.*
+
+```text
+Run a read-only friction audit following `deliverable-quality/references/harness-ablation-and-pruning.md`.
+
+1. Inspect recent T3 threads (`t3_thread_list` + targeted `t3_thread_read`) and sprint state files in `tasks/`.
+2. Flag every mistake or reminder repeated twice or more, plus recurring audit Blockers (especially false-pass tests).
+3. Route each fix by Shift-Left priority: (1) script/test gate with `--self-test`, (2) lean skill judgment rule (with blind A/B test for major rewrites), (3) Captain rule, (4) `AGENTS.md`.
+4. Save to `tasks/<date>-friction-audit.md` with verbatim thread links, proposed fixes, and fresh-thread verification steps. Do not edit code or skills in this pass.
+```
