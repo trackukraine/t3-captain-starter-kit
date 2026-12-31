@@ -11,9 +11,9 @@ Read-only research, spec, and audit threads can run in parallel freely.
 ## 2. Git worktree rules (avoiding base traps)
 
 When two coding tasks must run in parallel on the same Git repository, launch them with `workspaceStrategy: { type: "worktree" }`:
-- **Uncommitted files do not carry over:** Commit any wave spec, state file, or config change before launching a worktree builder that needs to read it.
-- **Independent work:** Defaults to `origin/<default-branch>` with `startFromOrigin: true` (or local default if there is no remote).
-- **Stacked or dependent milestones:** If M1 depends on unpushed commits from M0, pass M0's local branch as `baseRef` with `startFromOrigin: false`.
+- **Uncommitted files do not carry over, and local commits are not on `origin`:** Verify that the chosen `baseRef` actually contains every required wave spec, state file, or config change (for example via `git ls-tree <baseRef> <path>`). Either push the bootstrap commit before using `origin/<default-branch>` with `startFromOrigin: true`, or pass the local branch as `baseRef` with `startFromOrigin: false`.
+- **Independent work:** Uses `origin/<default-branch>` with `startFromOrigin: true` (or local default if there is no remote) once required bootstrap files are pushed there.
+- **Stacked or unpublished local work:** If M1 depends on unpushed commits from M0 or a locally committed spec/config, pass the local branch as `baseRef` with `startFromOrigin: false`.
 - Never create worktrees manually in the shell for a T3 thread; let `workspaceStrategy` bind them.
 
 ## 3. Heavy-job pacing

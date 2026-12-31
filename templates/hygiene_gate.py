@@ -88,7 +88,17 @@ def walk_targets(target: pathlib.Path):
         yield target, "UNREADABLE DIRECTORY"
         return
 
-    for dirpath, dirnames, filenames in os.walk(target, followlinks=True):
+    walk_errors = []
+
+    def _on_walk_error(exc):
+        walk_errors.append(exc)
+
+    for dirpath, dirnames, filenames in os.walk(target, followlinks=True, onerror=_on_walk_error):
+        while walk_errors:
+            exc = walk_errors.pop(0)
+            err_path = pathlib.Path(exc.filename) if getattr(exc, "filename", None) else pathlib.Path(dirpath)
+            yield err_path, f"UNREADABLE DIRECTORY ({exc})"
+
         cur = pathlib.Path(dirpath)
         kept_dirs = []
         for d in sorted(dirnames):
@@ -100,8 +110,8 @@ def walk_targets(target: pathlib.Path):
                 continue
             try:
                 dst = os.stat(dpath)
-            except OSError:
-                yield dpath, "UNREADABLE DIRECTORY"
+            except OSError as exc:
+                yield dpath, f"UNREADABLE DIRECTORY ({exc})"
                 continue
             key = (dst.st_dev, dst.st_ino)
             if key in visited_dirs:
@@ -117,6 +127,11 @@ def walk_targets(target: pathlib.Path):
                 continue
             if is_scannable_file(fpath):
                 yield fpath, None
+
+    while walk_errors:
+        exc = walk_errors.pop(0)
+        err_path = pathlib.Path(exc.filename) if getattr(exc, "filename", None) else target
+        yield err_path, f"UNREADABLE DIRECTORY ({exc})"
 
 
 def extract_markdown_hrefs(line: str):
@@ -172,10 +187,13 @@ def extract_markdown_hrefs(line: str):
 
 def check_file(path: pathlib.Path, root: pathlib.Path, allow_custom: bool, check_links: bool):
     findings = []
-    rel = path.relative_to(root) if path != root else pathlib.Path(path.name)
+    try:
+        rel = path.relative_to(root) if path != root else pathlib.Path(path.name)
+    except ValueError:
+        rel = path
 
     try:
-        resolved_self = path.resolve()
+        path.resolve()
     except RuntimeError:
         findings.append(f"{rel}: SYMLINK LOOP")
         return findings
@@ -189,23 +207,22 @@ def check_file(path: pathlib.Path, root: pathlib.Path, allow_custom: bool, check
         findings.append(f"{rel}: UNREADABLE FILE ({exc})")
         return findings
 
-    # Skip self-pattern matching only for this exact resolved script file.
-    if resolved_self != THIS_SCRIPT:
-        for label, rx in SECRET_PATTERNS:
-            for m in rx.finditer(text):
-                line_no = text.count("\n", 0, m.start()) + 1
-                findings.append(f"{rel}:{line_no}: SECRET LEAK ({label})")
-
-        for label, rx in PLACEHOLDER_PATTERNS:
-            if allow_custom and label == "Customize placeholder":
-                continue
-            for m in rx.finditer(text):
-                line_no = text.count("\n", 0, m.start()) + 1
-                findings.append(f"{rel}:{line_no}: PLACEHOLDER ({label})")
-
-        for m in re.finditer("\u2014", text):
+    # Scan every file (including this script itself; test fixtures are assembled dynamically).
+    for label, rx in SECRET_PATTERNS:
+        for m in rx.finditer(text):
             line_no = text.count("\n", 0, m.start()) + 1
-            findings.append(f"{rel}:{line_no}: EM-DASH (U+2014)")
+            findings.append(f"{rel}:{line_no}: SECRET LEAK ({label})")
+
+    for label, rx in PLACEHOLDER_PATTERNS:
+        if allow_custom and label == "Customize placeholder":
+            continue
+        for m in rx.finditer(text):
+            line_no = text.count("\n", 0, m.start()) + 1
+            findings.append(f"{rel}:{line_no}: PLACEHOLDER ({label})")
+
+    for m in re.finditer("\u2014", text):
+        line_no = text.count("\n", 0, m.start()) + 1
+        findings.append(f"{rel}:{line_no}: EM-DASH (U+2014)")
 
     if check_links and path.suffix.lower() in {".md", ".mdx"}:
         fence_char = None
@@ -262,7 +279,10 @@ def run_scan(target: pathlib.Path, allow_custom: bool = False, check_links: bool
     all_findings = []
     scanned = 0
     for path, err in walk_targets(target):
-        rel = path.relative_to(target) if path != target else pathlib.Path(path.name)
+        try:
+            rel = path.relative_to(target) if path != target else pathlib.Path(path.name)
+        except ValueError:
+            rel = path
         if err:
             all_findings.append(f"{rel}: {err}")
             continue
@@ -326,18 +346,56 @@ def run_self_test():
             return 1
 
         # 4. Symlinked directory traversal + broken symlink + symlink loop safety
+        #    (on Windows without Developer Mode, symlink creation requires privilege;
+        #    skip cleanly and disclose untested coverage instead of crashing)
         sym_dir = tmp_path / "symlinks"
         sym_dir.mkdir()
         ext_dir = tmp_path / "external_skill"
         ext_dir.mkdir()
         (ext_dir / "leak.md").write_text("Bad \u2014 dash\n", encoding="utf-8")
-        os.symlink(ext_dir, sym_dir / "linked_skill")
-        os.symlink(tmp_path / "nonexistent_target", sym_dir / "dangling.md")
-        os.symlink(sym_dir, sym_dir / "loop")
-        sf, _ = run_scan(sym_dir)
-        if not (any("EM-DASH" in x for x in sf) and any("BROKEN SYMLINK" in x for x in sf)):
-            print(f"SELF-TEST FAILED: symlink checks failed ({sf})")
-            return 1
+        symlink_status = "symlinks/loops"
+        try:
+            os.symlink(ext_dir, sym_dir / "linked_skill")
+            os.symlink(tmp_path / "nonexistent_target", sym_dir / "dangling.md")
+            os.symlink(sym_dir, sym_dir / "loop")
+        except (OSError, NotImplementedError) as exc:
+            symlink_status = f"symlinks/loops SKIPPED (OS symlink privilege unavailable: {exc})"
+        else:
+            sf, _ = run_scan(sym_dir)
+            if not (any("EM-DASH" in x for x in sf) and any("BROKEN SYMLINK" in x for x in sf)):
+                print(f"SELF-TEST FAILED: symlink checks failed ({sf})")
+                return 1
+
+        # 4b. Unreadable subdirectory must fail loudly via os.walk onerror callback
+        unreadable_status = "unreadable-dir guard"
+        perm_root = tmp_path / "perm_check"
+        perm_root.mkdir()
+        (perm_root / "ok.md").write_text("Clean file.\n", encoding="utf-8")
+        blocked_sub = perm_root / "blocked"
+        blocked_sub.mkdir()
+        (blocked_sub / "hidden.md").write_text("Hidden.\n", encoding="utf-8")
+        try:
+            os.chmod(blocked_sub, 0)
+            still_readable = False
+            try:
+                os.listdir(blocked_sub)
+                still_readable = True
+            except PermissionError:
+                still_readable = False
+            if still_readable:
+                unreadable_status = "unreadable-dir guard SKIPPED (privileged/non-POSIX chmod)"
+            else:
+                pf, _ = run_scan(perm_root)
+                if not any("UNREADABLE DIRECTORY" in x for x in pf):
+                    print(f"SELF-TEST FAILED: unreadable subdirectory silently skipped ({pf})")
+                    return 1
+        except OSError as exc:
+            unreadable_status = f"unreadable-dir guard SKIPPED ({exc})"
+        finally:
+            try:
+                os.chmod(blocked_sub, 0o700)
+            except OSError:
+                pass
 
         # 5. Clean fixture with edge cases that must NOT false-trigger
         clean_dir = tmp_path / "clean"
@@ -374,8 +432,8 @@ def run_self_test():
             return 1
 
     print(
-        f"SELF-TEST PASS: {len(fault_cases)} fault mutations + non-UTF8 + symlinks/loops "
-        "+ empty-dir guard + clean edge-case fixture + CLI exit codes all verified."
+        f"SELF-TEST PASS: {len(fault_cases)} fault mutations + non-UTF8 + {symlink_status} + "
+        f"{unreadable_status} + empty-dir guard + clean edge-case fixture + CLI exit codes all verified."
     )
     return 0
 

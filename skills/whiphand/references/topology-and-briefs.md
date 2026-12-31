@@ -14,7 +14,7 @@ Before launching writers on a multi-milestone wave, run a read-only planning pas
 
 1. **Single bounded goal** (`M0`, `M1`, etc.).
 2. **Owned files** (the only files this thread may edit) and **do-not-touch** boundaries.
-3. **Hard invariants** (from `AGENTS.md`, including dry-run immutability: check `git status` or input checksums before and after `--dry-run`).
+3. **Hard invariants** (from `AGENTS.md`, including dry-run immutability: compare before/after checksums of protected inputs, modified targets, and relevant `.gitignore`d output directories such as `dist/` or `build/`, plus `git status --short --untracked-files=all --ignored=matching`, not `git status --short` alone).
 4. **Verification commands** to execute before handing back (never report an unexecuted read as Pass).
 5. **Return format** (changed files, exact test/dry-run outputs, rollback notes, open blockers).
 

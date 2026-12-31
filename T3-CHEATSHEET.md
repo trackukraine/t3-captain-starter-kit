@@ -11,7 +11,7 @@ The core T3 mechanics that keep multi-agent work calm, cheap on quota, and out o
 | `delegate_task` | Cross-model adversarial review on a different model family, 2-model stuck-bug diagnosis, or an isolated background task. Call `orchestrator_capabilities` once per thread first. |
 | `workspaceStrategy: { type: "worktree" }` | Whenever two coding threads edit the same Git repo in parallel. Never run `git worktree add` by hand for a T3 thread. |
 
-**Worktree base rule:** `workspaceStrategy` does not copy uncommitted edits, and independent work defaults to the remote branch (`startFromOrigin: true`). Commit any spec or state file before launching a worktree builder that reads it. For stacked milestones (for example M1 on top of unpushed M0), pass the local `baseRef` with `startFromOrigin: false`.
+**Worktree base rule:** `workspaceStrategy` does not copy uncommitted edits, and independent work defaults to the remote branch (`startFromOrigin: true`). Verify that the chosen `baseRef` actually contains any required spec or config commit (push the commit before using `origin/<default-branch>` with `startFromOrigin: true`, or pass the local branch as `baseRef` with `startFromOrigin: false` whenever unpublished local commits are required).
 
 ## 2. Wakeups and fix loops
 

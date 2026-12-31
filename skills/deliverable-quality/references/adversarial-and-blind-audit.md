@@ -13,7 +13,7 @@ When tracing an unfamiliar multi-file subsystem, write 5 short sections:
 
 ## Mode B: 5-lens adversarial code and release audit
 
-Treat every diff as suspect. Delegate to a fresh thread on a distinct model family via `delegate_task`, handing it the concrete diff/commit and verification outputs:
+Treat every diff as suspect. Delegate to a fresh read-only thread on a distinct model family via `delegate_task` when multiple providers are enabled, handing it the concrete diff/commit and verification outputs. If only one provider is enabled (for example, Codex-only), launch a fresh read-only review thread with zero builder history (using a different model tier or higher reasoning effort if available) and explicitly label the verdict `single-provider review (reduced independence)`:
 
 1. **Correctness, data integrity, and 6 false-pass test traps:**
    - Check logic, edge cases, schemas/types, and derived vs. hardcoded counts/dates.
@@ -23,7 +23,7 @@ Treat every diff as suspect. Delegate to a fresh thread on a distinct model fami
      3. *Self-compared baselines:* diff/golden check compares new output against itself instead of the real prior baseline.
      4. *Stubbed paths:* mocking or bypassing the code path (service worker, auth guard, parser) the test claims to verify.
      5. *Silent skips:* missing file, fixture, or binary exits `0` instead of failing loudly.
-     6. *Mutating dry-runs:* `--dry-run` silently creates or edits tracked files (check `git status` or input checksums before and after).
+     6. *Mutating dry-runs:* `--dry-run` silently creates or edits tracked, untracked, or gitignored files (verify before-and-after `shasum -a 256` / `sha256sum` checksums of protected inputs, modified targets, and relevant ignored output directories such as `dist/` or `build/`, plus `git status --short --untracked-files=all --ignored=matching`, not `git status --short` alone).
 2. **UX, layout, and accessibility:** opening and scrolled desktop light/dark (`1440x900`) and mobile (`390px`/`360px`), sticky headers inside scroll containers (`overflow-x: clip` vs. `auto`), empty/loading/error states, keyboard focus traps.
 3. **Idempotency and blast radius:** running the build/migration twice yields identical output; dry-runs leave no side effects; unrelated files stay untouched.
 4. **Security and zero-leak:** no hardcoded secrets, tokens, internal paths, debug notes, or unsafe link schemes/HTML injection.

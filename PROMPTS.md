@@ -13,26 +13,28 @@ New to T3? Use the single-paste kickoff in [START-HERE.md](./START-HERE.md) firs
 *Run this first in your main project (default or full-access runtime mode).*
 
 ```text
-Set up my T3 Code workspace so all enabled agents share one set of rules, skills, and project settings.
+Read `/path/to/t3-captain-starter-kit` (replace with where you unzipped this kit) and set up my T3 Code workspace so all enabled agents share one set of rules, skills, and project settings.
 
 First inspect my environment read-only:
 1. Call `orchestrator_capabilities`, `t3_project_list`, and `t3_mcp_servers_read`.
-2. Check my workspace and home directory for existing `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/skills/`, `.claude/skills/`, `~/.gemini/config/skills/`, `~/.claude/skills/`, `~/.codex/skills/`, and `tasks/`.
+2. Check my workspace and home directory for existing `AGENTS.md`, `AGENTS.override.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/skills/`, `.claude/skills/`, `~/.gemini/config/skills/`, `~/.claude/skills/`, `~/.agents/skills/` (Codex personal default), `~/.codex/skills/` (legacy Codex path), `scripts/`, `.agents/hooks.json`, `.claude/settings.json`, and `tasks/`.
 
 Then ask me up to 6 concise questions:
 - Which local project folders/repos to register in T3 (plus tracked folders or saved scripts like dev/test/build).
-- Preferred builder model, distinct adversarial reviewer model, and fast subagent model.
-- Project-scoped vs. global skill install (and whether to copy or symlink for Claude Code / Codex / Antigravity per the kit's provider table).
+- Preferred builder model, distinct adversarial reviewer model (or single-provider fallback if only one provider is enabled), and fast subagent model.
+- Project-scoped (`.agents/skills/` + `.claude/skills/`) vs. global skill install (`~/.agents/skills/` for Codex, `~/.gemini/config/skills/` for Antigravity, `~/.claude/skills/` for Claude Code), and whether to copy or symlink per the kit's provider table.
 - Hard escalation rules (live deploys, pushes to main, deletes, domain rules).
 - Whether this is a web/UI project that should get `DESIGN.md` from `templates/DESIGN-starter.md`.
 - Any standing coding or writing preferences.
 
 Once I answer:
-1. Register or update projects with `t3_project_create` / `t3_project_update`.
-2. Create one canonical `AGENTS.md` (repo-relative paths, build/test commands, lock roots, escalation rules) and short `CLAUDE.md` and `GEMINI.md` pointers to it.
-3. Install `t3-captain`, `deliverable-quality`, and `unslop` into the chosen skill directories for every enabled provider. If I chose global install, update any skill paths in my prompts/pointers to match.
-4. Copy `captain-state-template.md` -> `tasks/_CAPTAIN_TEMPLATE.md`, `milestone-spec-template.md` -> `tasks/_MILESTONE_SPEC_TEMPLATE.md`, `hygiene_gate.py` -> `scripts/hygiene_gate.py` (and `DESIGN-starter.md` -> `DESIGN.md` if UI). Run `python3 scripts/hygiene_gate.py --self-test` to verify it passes.
-5. Report clickable file paths for everything created or changed.
+1. Check for collisions across existing instruction files (`AGENTS.md`, `AGENTS.override.md`, `CLAUDE.md`, `GEMINI.md`), skill folders or symlinks (including dangling symlinks), and script/hook paths. Preserve existing customizations and ask for my explicit approval before overwriting or replacing any existing file, directory, or symlink.
+2. Register or update projects with `t3_project_create` / `t3_project_update`.
+3. Create or merge one canonical `AGENTS.md` (repo-relative paths, build/test commands, lock roots, escalation rules) and short `CLAUDE.md` and `GEMINI.md` pointers to it (flag any `AGENTS.override.md` that could shadow `AGENTS.md` in Codex).
+4. Install `whiphand`, `deliverable-quality`, and `unslop` into the chosen skill directories for every enabled provider (for Codex global install, default to `~/.agents/skills/` and avoid duplicating skills already in `~/.codex/skills/`). If I chose global install, update any skill paths in my prompts/pointers to match.
+5. Copy `captain-state-template.md` -> `tasks/_CAPTAIN_TEMPLATE.md`, `milestone-spec-template.md` -> `tasks/_MILESTONE_SPEC_TEMPLATE.md`, `hygiene_gate.py` -> `scripts/hygiene_gate.py`, and `DESIGN-starter.md` -> `DESIGN.md` if UI. Run `python3 scripts/hygiene_gate.py --self-test` to verify it passes. Optional (only if using Antigravity or Claude Code with a POSIX shell such as macOS/Linux/WSL/Git Bash; skip on native PowerShell/`cmd.exe` and do NOT wire into Codex `.codex/hooks.json` because Codex currently ignores `permissionDecision: "ask"`): copy `careful_guard.py` -> `scripts/careful_guard.py`, wire `.agents/hooks.json` from `templates/hooks-antigravity.json` (noting Antigravity fails open on workspace hook execution errors) and/or `PreToolUse` `Bash` in `.claude/settings.json`, and run `python3 scripts/careful_guard.py --self-test` to verify it passes.
+6. Run a fresh-session check (or give me a 3-point check for a fresh thread per enabled provider): confirm all three skills appear exactly once, the intended `AGENTS.md` loads without being shadowed by `AGENTS.override.md`, and any enabled provider hooks/settings are active.
+7. Report clickable file paths for everything created or changed.
 ```
 
 ---
@@ -70,16 +72,16 @@ Map my active workstreams into clean, idle T3 threads so nothing starts running 
 
 ---
 
-## Prompt 4: Plan a wave spec (read-only)
+## Prompt 4: Plan a wave spec (audit + spec file only)
 
 *Run this before multi-milestone coding so builders have explicit owned files and verify commands.*
 
 ```text
-Run a read-only planning pass for [project / goal] using `tasks/_MILESTONE_SPEC_TEMPLATE.md`.
+Run a planning pass for [project / goal] using `tasks/_MILESTONE_SPEC_TEMPLATE.md`. Keep the codebase read-only: write ONLY the spec report at `tasks/<date>-<wave>-spec.md` and defer all code, config, and deploy changes until I approve.
 
 1. Inspect the codebase, build/test scripts, and `git status` from disk. Do not edit code or deploy.
 2. Break the work into 2-5 bounded milestones (`M0` foundation/gate first, `M1..Mn` features, final perf/pruning pass).
-3. Give each milestone: deliverable, owned files, do-not-touch boundaries, `root` vs. `worktree` (`baseRef` and `startFromOrigin`), verification commands (including dry-run immutability), rollback path, and adversarial audit model.
+3. Give each milestone: deliverable, owned files, do-not-touch boundaries, `root` vs. `worktree` (`baseRef` and `startFromOrigin`, verifying the chosen base contains required spec/config files), verification commands (including before/after dry-run checksums and untracked-output checks), rollback path, and adversarial audit model.
 4. Save to `tasks/<date>-<wave>-spec.md` and return a concise summary for my sign-off.
 ```
 
@@ -88,27 +90,27 @@ Run a read-only planning pass for [project / goal] using `tasks/_MILESTONE_SPEC_
 ## Prompt 5: Run a sprint with a Captain thread
 
 ```text
-Act as my Captain thread for this sprint following `t3-captain` (`SKILL.md` and its references) and `AGENTS.md`.
+Act as my Captain thread for this sprint following `whiphand` (`SKILL.md` and its references) and `AGENTS.md`.
 
 - **Spec / goal:** [Link to `tasks/<date>-<wave>-spec.md` or list milestones]
 - **State file:** Copy `tasks/_CAPTAIN_TEMPLATE.md` to `tasks/<date>-<sprint>-captain-state.md` and keep it current.
-- **Reviewer model:** [Distinct model family from `orchestrator_capabilities`, e.g., Claude Opus/Sonnet or Codex]
+- **Reviewer model:** [Distinct model family from `orchestrator_capabilities`, e.g., Claude Opus/Sonnet or Codex; or note single-provider fresh-thread fallback if only one provider is enabled]
 
-Start by checking `orchestrator_capabilities`, committing any uncommitted spec file needed by worktree builders, confirming the lock table, and launching Wave 1 (or proposing it if no spec exists yet).
+Start by checking `orchestrator_capabilities`, verifying that the chosen worktree `baseRef` already contains any spec or config files needed by worktree builders (push the bootstrap commit before using `origin/<default-branch>` with `startFromOrigin: true`, or branch worktrees from the local branch with `startFromOrigin: false`), confirming the lock table, and launching Wave 1 (or proposing it if no spec exists yet).
 ```
 
 ---
 
 # Track B: Fix up skills, agents, and deliverables
 
-## Prompt 6: Harness ablation and skill cleanup
+## Prompt 6: Harness ablation and skill cleanup (audit + report only)
 
 ```text
-Run a read-only harness ablation audit following `deliverable-quality/references/harness-ablation-and-pruning.md`.
+Run a harness ablation audit following `deliverable-quality/references/harness-ablation-and-pruning.md` (Phase 1 only). Keep all code, rules, skills, plugins, and MCP configs read-only: write ONLY the proposed plan to `tasks/<date>-harness-ablation.md` and wait for my approval before modifying or removing anything.
 
-1. Inventory instruction files, skills, synced copies, global plugins, and MCPs across my workspace and home directory (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.agents/skills/`, `.claude/skills/`, `~/.gemini/config/skills/`, `~/.claude/`, `~/.codex/`, `t3_mcp_servers_read`). Report file counts and byte footprint by layer.
+1. Inventory instruction files, skills, synced copies, global plugins, and MCPs across my workspace and home directory (`AGENTS.md`, `AGENTS.override.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.agents/skills/`, `.claude/skills/`, `~/.gemini/config/skills/`, `~/.claude/`, `~/.agents/skills/`, `~/.codex/`, `t3_mcp_servers_read`). Report file counts and byte footprint by layer.
 2. Flag contradictions, duplicated rules, skills over ~80 lines in `SKILL.md`, prose rules that belong in a `--self-test` script, and unused plugins/MCPs.
-3. Save the plan to `tasks/<date>-harness-ablation.md` and wait for my approval before modifying anything.
+3. Save the plan to `tasks/<date>-harness-ablation.md` and wait for my approval before making any other edits.
 ```
 
 ---
@@ -144,7 +146,7 @@ Report findings as Blocker / Polish / Note with file paths and line numbers. Do 
 Run a dedicated post-wave perf and pruning pass on [project / directory]. Do not add features.
 
 1. Measure baseline bundle/asset sizes, build/test times, and runtime/layout metrics (CLS, paint/startup time, query counts).
-2. Remove dead code, unused CSS/JS/assets, and obsolete staging folders (never delete user data or rollback backups), and fix performance regressions.
+2. Remove dead code and unused CSS/JS/assets, and fix performance regressions. List any superseded staging folders for removal only after live deploy verification succeeds and I approve (never delete active staging dirs, user data, or rollback backups during this pass).
 3. Run the full dry-run verification suite and report a before-vs-after metrics table. Hold live deploy/push for approval.
 ```
 
@@ -164,15 +166,15 @@ Compare them against my real stack and installed skills:
 
 ---
 
-## Prompt 11: Weekly or post-sprint friction audit
+## Prompt 11: Weekly or post-sprint friction audit (audit + report only)
 
 *Run after a sprint or schedule weekly via `schedule_task`.*
 
 ```text
-Run a read-only friction audit following `deliverable-quality/references/harness-ablation-and-pruning.md`.
+Run a friction audit following `deliverable-quality/references/harness-ablation-and-pruning.md`. Keep code, skills, rules, and scripts read-only: write ONLY the report file `tasks/<date>-friction-audit.md` and defer all edits until I approve.
 
 1. Inspect recent T3 threads (`t3_thread_list` + targeted `t3_thread_read`) and sprint state files in `tasks/`.
 2. Flag every mistake or reminder repeated twice or more, plus recurring audit Blockers (especially false-pass tests).
 3. Route each fix by Shift-Left priority: (1) script/test gate with `--self-test`, (2) lean skill judgment rule (with blind A/B test for major rewrites), (3) Captain rule, (4) `AGENTS.md`.
-4. Save to `tasks/<date>-friction-audit.md` with verbatim thread links, proposed fixes, and fresh-thread verification steps. Do not edit code or skills in this pass.
+4. Save to `tasks/<date>-friction-audit.md` with verbatim thread links, proposed fixes, and fresh-thread verification steps. Do not edit code, rules, or skills in this pass.
 ```

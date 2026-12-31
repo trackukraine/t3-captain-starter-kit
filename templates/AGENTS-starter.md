@@ -10,7 +10,7 @@ Use repo-relative paths here so committing `AGENTS.md` never leaks local usernam
 - Key directories:
   - `[CUSTOMIZE: src/ - application code]`
   - `[CUSTOMIZE: tests/ - automated checks]`
-  - `[CUSTOMIZE: scripts/ - build, lint, and hygiene scripts (including hygiene_gate.py)]`
+  - `[CUSTOMIZE: scripts/ - build, lint, hygiene_gate.py, and optional careful_guard.py PreToolUse hook]`
   - `tasks/` - sprint state files, wave specs, and audit reports
 - Writer lock roots (1 writer per root unless using git worktrees):
   - `[CUSTOMIZE: . (primary repo root)]`
@@ -38,7 +38,7 @@ Use repo-relative paths here so committing `AGENTS.md` never leaks local usernam
 
 - One thread, one bounded task. Persist sprint state in `tasks/` and rotate coordinator threads around ~15 turns, ~100 tool calls, or first compaction.
 - Use deterministic scripts for mechanical checks and fast subagents for read-only searches.
-- Run an independent review on a distinct model family (`delegate_task`) before queuing non-trivial work for human sign-off.
+- Run an independent review on a distinct model family (`delegate_task`) before queuing non-trivial work for human sign-off. If only one provider is enabled (for example, Codex-only), use a fresh read-only review thread with zero builder history and explicitly label the verdict `single-provider review (reduced independence)`.
 - Shift left: when the same mechanical mistake happens twice, encode it in a test or script with `--self-test` and remove the prose reminder.
 
 ## 5. Output style

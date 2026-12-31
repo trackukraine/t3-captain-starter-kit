@@ -5,7 +5,7 @@ No milestone or non-trivial change ships on self-review alone.
 ## 1. Standard audit and fix loop
 
 1. **Build and local verify:** Builder implements the milestone, runs the full local lint/test/dry-run suite from `AGENTS.md`, proves `--dry-run` left zero unintended side effects, and returns exact paths, diff summary, and command outputs.
-2. **Independent adversarial audit:** Call `orchestrator_capabilities` once per thread and launch a fresh reviewer via `delegate_task` on a distinct model family when available (for example, build on Gemini/Codex and audit on Claude, or vice versa). If the reviewer runs in a separate worktree or remote environment, give it a reachable commit hash or paste the complete diff.
+2. **Independent adversarial audit:** Call `orchestrator_capabilities` once per thread and launch a fresh read-only reviewer via `delegate_task` on a distinct model family when available (for example, build on Gemini/Codex and audit on Claude, or vice versa). **Single-provider fallback** (for example, Codex-only setups): launch a fresh read-only review thread with zero builder history (using a different model tier or higher reasoning effort if available), pass the raw diff and test outputs directly, and explicitly label the verdict and Sign-Off Desk entry `single-provider review (reduced independence)`. If the reviewer runs in a separate worktree or remote environment, give it a reachable commit hash or paste the complete diff.
 3. **Rubric:** Follow Mode B (5 lenses + 6 false-pass test traps) or Mode C (blind-first second reader for high-stakes docs/data) in `../../deliverable-quality/references/adversarial-and-blind-audit.md`.
 4. **Structured handback:** Reviewer reports findings strictly as **Blocker** (must fix before shipping), **Polish** (quick fix in same pass), and **Note** (informational).
 5. **Direct fix and re-check (wakeup mechanics):**
@@ -16,9 +16,9 @@ No milestone or non-trivial change ships on self-review alone.
    - Once fixes pass local verification, run a fresh independent re-check on the updated diff before moving the milestone to the Release Sign-Off Desk.
    - Escalate to the user only when builder and reviewer disagree on product, editorial, or UX calls.
 
-## 2. Stuck-bug rule (2-model diagnosis)
+## 2. Root-cause gate and stuck-bug rule (2-model diagnosis)
 
-If a bug survives 2 failed fix attempts on the same model, stop iterating on it:
+Reproduce and prove root cause with a command or minimal test before editing code (never guess-and-patch). If a bug survives 2 failed fix attempts on the same model, stop iterating on it:
 1. Run an independent diagnosis on 2 distinct models in parallel (not a 4-model council on routine work).
 2. Isolate the first concrete factual disagreement between their hypotheses.
 3. Verify that disagreement experimentally with a command or minimal repro instead of voting.
