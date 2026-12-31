@@ -1,6 +1,6 @@
 # Start here (no terminal needed)
 
-1. Unzip `t3-captain-starter-kit` into a normal folder with no spaces in the path (for example `~/t3-captain-starter-kit`; avoid spaces so shell snippets do not break, and note macOS may ask for permission if left in `~/Downloads`).
+1. On the [GitHub page](https://github.com/trackukraine/t3-captain-starter-kit), choose **Code → Download ZIP** (or clone the repo). Unzip it into a normal folder with no spaces in the path (for example `~/t3-captain-starter-kit`; avoid spaces so shell snippets do not break, and note macOS may ask for permission if left in `~/Downloads`).
 2. Open **T3 Code**, enable the providers you use (Claude, Codex, Antigravity, etc.) in Settings, and open a fresh thread inside your main project folder (not a Scratch thread if you want project-scoped skills).
 3. Use default or full-access runtime mode (narrower modes pause for approval on every write and block `t3_mcp_server_update`).
 4. Paste the message below into that thread, replacing the path with where you unzipped this folder:

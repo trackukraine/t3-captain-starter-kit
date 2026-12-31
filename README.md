@@ -51,3 +51,11 @@ done
 For a global install, copy into `~/.gemini/config/skills/` (Antigravity), `~/.claude/skills/` (Claude Code), and `~/.agents/skills/` (Codex personal default). Inspect `~/.codex/skills/` first for older installs so Codex does not list every skill twice. Never remove or overwrite an existing skill directory or symlink (including dangling symlinks) without both preserving custom edits and getting explicit approval first. On Windows without Developer Mode, copy instead of symlinking.
 
 Next, open T3 Code and run Prompts 1, 2, and 3 from [PROMPTS.md](./PROMPTS.md).
+
+## Safety guard limits
+
+`careful_guard.py` is a safety net, not a sandbox. It catches many destructive shell commands but cannot catch every one, so keep backups and review what your agents run.
+
+## License
+
+[MIT](./LICENSE)
