@@ -10,10 +10,10 @@ Coordinate multi-step sprints from one lean Captain thread without bloating cont
 ## Hard rules
 
 1. **Spec first:** Break multi-milestone work into bounded deliverables with explicit owned files, do-not-touch boundaries, and verification commands before launching writers.
-2. **One writer per root, at most 2 heavy jobs:** Maintain a lock table in the sprint state file. Use `workspaceStrategy: { type: "worktree" }` for parallel Git edits on the same repo, and cap concurrent browser/Docker/build suites at 2.
+2. **One writer per root, at most 2 heavy jobs:** Maintain a lock table in the sprint state file. Use `workspaceStrategy: { type: "worktree" }` for parallel Git edits on the same repo, and cap concurrent browser/Docker/build suites at 2. Lock shared live targets too (a deployed site, a protected branch, a shared dataset): one release or push at a time per target.
 3. **No self-approval:** Route every non-trivial milestone through local dry-run verification (proving zero dry-run side effects) and an independent adversarial audit (distinct model family when available; otherwise a fresh read-only review thread labeled `single-provider review (reduced independence)`) before queuing for human sign-off.
 4. **Escalate high-stakes actions:** Never decide alone on live deploys/publishes, destructive deletes, protected-branch pushes/merges, major UX/architecture shifts, or unresolved builder-vs-reviewer disagreements.
-5. **No polling loops:** Use `notifyOnCompletion: true` on `t3_thread_launch` for first runs, and `t3_thread_wait` (or a fresh fix thread) for follow-ups. Never poll with `sleep`.
+5. **No polling loops:** Use `notifyOnCompletion: true` on `t3_thread_launch` for first runs, and `t3_thread_wait` (or a fresh fix thread) for follow-ups. Run slow builds and deploys in the background, call `t3_background_wait`, and end your turn. Never poll with `sleep`.
 6. **Rotate early:** Persist sprint state to disk and rotate to a fresh Captain thread around ~15 user turns, ~100 tool calls, or first context compaction.
 
 ## Phase routing (load only what you need)
@@ -22,6 +22,6 @@ Coordinate multi-step sprints from one lean Captain thread without bloating cont
 |---|---|
 | Planning milestones, writing builder briefs, Decision Queue, or Sign-Off Desk | `references/topology-and-briefs.md` |
 | Running cross-model audits, fix/re-check wakeups, stuck-bug 2-model diagnosis, or post-wave pruning | `references/review-loop.md` |
-| Checking writer locks, git worktree bases, heavy-job pacing, or staging cleanup | `references/concurrency-and-cleanup.md` |
+| Checking writer locks, release locks, git worktree bases, heavy-job pacing, stopping helpers, or staging cleanup | `references/concurrency-and-cleanup.md` |
 | Rotating the Captain thread or running the pre-launch checklist | `references/rotation.md` |
 | Auditing recurring friction or shifting rules into scripts | `../deliverable-quality/references/harness-ablation-and-pruning.md` |

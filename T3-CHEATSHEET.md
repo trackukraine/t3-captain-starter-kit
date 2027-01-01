@@ -8,7 +8,7 @@ The core T3 mechanics that keep multi-agent work calm, cheap on quota, and out o
 |---|---|
 | `t3_thread_launch` | One bounded milestone or workstream visible in your sidebar. Set `notifyOnCompletion: true` so the first run wakes your Captain when done. Omit `message` to create an idle thread. |
 | Native subagent | Quick, read-only file searches or inventories inside a task thread on a fast model. |
-| `delegate_task` | Cross-model adversarial review on a different model family, 2-model stuck-bug diagnosis, or an isolated background task. Call `orchestrator_capabilities` once per thread first. |
+| `delegate_task` | Cross-model adversarial review on a different model family, 2-model stuck-bug diagnosis, or an isolated background task. Call `orchestrator_capabilities` once per thread first. It has no read-only setting: tell reviewers not to edit, and use `isolation: "worktree"` for Git work. |
 | `workspaceStrategy: { type: "worktree" }` | Whenever two coding threads edit the same Git repo in parallel. Never run `git worktree add` by hand for a T3 thread. |
 
 **Worktree base rule:** `workspaceStrategy` does not copy uncommitted edits, and independent work defaults to the remote branch (`startFromOrigin: true`). Verify that the chosen `baseRef` actually contains any required spec or config commit (push the commit before using `origin/<default-branch>` with `startFromOrigin: true`, or pass the local branch as `baseRef` with `startFromOrigin: false` whenever unpublished local commits are required).
@@ -18,6 +18,8 @@ The core T3 mechanics that keep multi-agent work calm, cheap on quota, and out o
 `notifyOnCompletion: true` wakes the Captain once when a launched thread's **first** run finishes (best effort). For later fix turns sent with `t3_thread_send`:
 - Messaging a finished delegated child starts a new task and returns a `taskId` whose completion wakes the Captain.
 - Messaging a top-level builder thread does not re-arm `notifyOnCompletion`. Follow that turn with `t3_thread_wait` (up to `45000` ms; if it returns `next`, end your turn and let T3 wake you) or launch a fresh fix thread with `notifyOnCompletion: true`. Never poll with `sleep`.
+
+For a slow command in your own thread (build, test suite, deploy), run it in the background, call `t3_background_wait`, and end your turn. Use `task_cancel` to stop a delegated helper you no longer need.
 
 ## 3. Model and quota routing
 

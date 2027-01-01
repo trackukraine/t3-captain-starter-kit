@@ -18,9 +18,10 @@
 
 ## 2. Writer lock table (1 writer per root, at most 2 heavy jobs)
 
-| Root / worktree | Locked by (thread link) | Mode (`writer` / `read-only`) | Heavy job? (`yes`/`no`) | Since |
+| Root / worktree | Locked by (thread link) | Mode (`writer` / `read-only` / `release`) | Heavy job? (`yes`/`no`) | Since |
 |---|---|---|---|---|
 | `[repo root]` | *(free)* | - | no | - |
+| `[live site, protected branch, or shared dataset]` | *(free)* | - | no | - |
 
 - Current heavy-job count: `0 / 2`
 
