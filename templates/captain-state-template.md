@@ -27,10 +27,10 @@
 
 ## 3. Milestone and cross-model audit tracker
 
-| Milestone | Scope | Builder thread | Dry-run verify (immutability OK?) | Adversarial audit (model + verdict) | Re-check | Status |
-|---|---|---|---|---|---|---|
-| M0 | `<deliverable>` | `<link>` | `pending` | `pending` | `n/a` | `queued` |
-| M1 | `<deliverable>` | `<link>` | `pending` | `pending` | `n/a` | `queued` |
+| Milestone | Scope | Builder thread | Steps (count + step list) | Dry-run verify (immutability OK?) | Adversarial audit (model + verdict) | Re-check | Status |
+|---|---|---|---|---|---|---|---|
+| M0 | `<deliverable>` | `<link>` | `0/6` (build, local checks, review, fixes, sign-off, release) | `pending` | `pending` | `n/a` | `queued` |
+| M1 | `<deliverable>` | `<link>` | `0/6` (build, local checks, review, fixes, sign-off, release) | `pending` | `pending` | `n/a` | `queued` |
 
 ## 4. Release Sign-Off Desk (batch live approvals here)
 

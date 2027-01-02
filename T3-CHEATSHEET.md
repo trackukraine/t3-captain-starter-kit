@@ -47,7 +47,7 @@ Keep skills under ~50 lines in `SKILL.md` with phase-specific checklists in `ref
 ## 6. Daily flow and built-in T3 extras
 
 1. Plan read-only first (`tasks/_MILESTONE_SPEC_TEMPLATE.md`) so every builder has explicit owned files and verify commands.
-2. Talk to one Captain thread. Review one Decision Queue (works well from mobile) and batch live deploys at one Release Sign-Off Desk.
-3. Rotate the Captain thread at ~15 turns, ~100 tool calls, or first compaction, and settle finished waves with `t3_thread_organize`.
+2. Talk to one active Captain thread at a time (authoritative link in the sprint state file, usually pinned as your front desk). Prefix multi-step task thread titles with finished step counts (`3/5 · <title>`, or `4/5 · needs user · <title>`) via `t3_thread_update` so progress is scannable from desktop and mobile. Review one Decision Queue and batch live deploys at one Release Sign-Off Desk.
+3. Rotate the Captain thread at ~15 turns, ~100 tool calls, or first compaction, update `Active Captain thread` in the state file, hand the front-desk pin to the successor if the retiring Captain is pinned (`t3_thread_organize` `pin` then `unpin`), and settle finished waves.
 4. Built-in T3 tools worth using: `preview_*` (shared live browser), `html_preview` / `html_render` (inline HTML charts without a local server), and `schedule_task` (recurring read-only friction audits).
 5. Before trusting any green check, read the 6 false-pass test traps in `skills/deliverable-quality/references/adversarial-and-blind-audit.md` and see `templates/hygiene_gate.py` for a working `--self-test` gate.
