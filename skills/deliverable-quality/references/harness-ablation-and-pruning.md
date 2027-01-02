@@ -9,8 +9,8 @@ Over time, multi-agent setups accumulate overlapping `AGENTS.md`, `CLAUDE.md`, `
 Run a two-phase ablation workflow so auditing never modifies your workspace unapproved:
 
 **Phase 1 (Read-only audit and written proposal; write ONLY `tasks/<date>-harness-ablation.md`):**
-1. **Measure footprint by layer:** count files and bytes across `AGENTS.md`, `AGENTS.override.md`, provider rule files (`CLAUDE.md`, `GEMINI.md`, `.cursorrules`), project skills (`.agents/skills/`, `.claude/skills/`), global skills (`~/.gemini/config/skills/`, `~/.claude/skills/`, `~/.agents/skills/`, `~/.codex/skills/`), plugins, and `t3_mcp_servers_read`.
-2. **Identify contradictions and duplication:** flag overlapping rule files, stale or diverged skill copies, router `SKILL.md` files over ~50 lines or single-phase skills over ~65 lines (definitely > 80 lines), prose rules that belong in a `--self-test` script, and zero-use plugins or global MCPs.
+1. **Measure footprint by layer:** count files and bytes across `AGENTS.md`, `AGENTS.override.md`, provider rule files (`CLAUDE.md`, `GEMINI.md`, `.cursorrules`), project skills (`.agents/skills/`, `.claude/skills/`), global skills (`~/.gemini/config/skills/`, `~/.claude/skills/`, `~/.agents/skills/`, `~/.codex/skills/`), provider-local project memory (`~/.claude/projects/*/memory/`, `~/.codex/`), plugins, and `t3_mcp_servers_read`.
+2. **Identify contradictions and duplication:** flag overlapping rule files, stale or diverged skill copies, project rules or learnings trapped inside provider-local memory that should move into `AGENTS.md` or `tasks/`, router `SKILL.md` files over ~50 lines or single-phase skills over ~65 lines (definitely > 80 lines), prose rules that belong in a `--self-test` script, and zero-use plugins or global MCPs.
 3. **Write the proposal:** save concrete recommended edits and deletions to `tasks/<date>-harness-ablation.md` and wait for explicit approval before changing any rule, skill, plugin, or MCP config.
 
 **Phase 2 (Apply approved changes after explicit user sign-off):**

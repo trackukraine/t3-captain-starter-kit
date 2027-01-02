@@ -37,6 +37,8 @@ Launched threads inherit the Captain's model and runtime mode by default and can
 
 Put standing rules in one `AGENTS.md`. Keep `CLAUDE.md` and `GEMINI.md` as short pointers (or `@AGENTS.md` imports for Claude Code and Gemini CLI).
 
+Keep shared project memory in the repo (`AGENTS.md` and `tasks/`), never only in provider-local folders (`~/.claude/projects/*/memory/`, `~/.codex/`). Update state files after each milestone or commit (including what already failed), and trust git commits and live code whenever notes drift.
+
 Keep router `SKILL.md` files under ~50 lines (and single-phase skills under ~65 lines) with phase-specific checklists in `references/*.md`, and mirror/symlink them cleanly across your enabled providers (see the provider table in [README.md](./README.md)). Disable unused global plugins so they do not crowd out your real skills.
 
 ## 5. MCP servers and secrets

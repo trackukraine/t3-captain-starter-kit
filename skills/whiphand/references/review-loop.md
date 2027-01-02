@@ -2,6 +2,12 @@
 
 No milestone or non-trivial change ships on self-review alone.
 
+## 0. Three-tier PR and release review
+
+- **Pure docs PRs (`docs/**` or prose-only markdown):** no cross-model review required.
+- **Small code PRs (scripts, tests, build/check tooling, config):** one fast, read-only review on a distinct model family (or the single-provider fresh read-only fallback below) before merge, including before any pre-authorized repair merge.
+- **Major releases and high-stakes deploy, write, or security guards:** full 5-lens + 6-false-pass-trap adversarial audit below.
+
 ## 1. Standard audit and fix loop
 
 1. **Build and local verify:** Builder implements the milestone, runs the full local lint/test/dry-run suite from `AGENTS.md`, proves `--dry-run` left zero unintended side effects, and returns exact paths, diff summary, and command outputs.
@@ -13,6 +19,8 @@ No milestone or non-trivial change ships on self-review alone.
    - Note that `notifyOnCompletion: true` on `t3_thread_launch` only wakes the Captain on the thread's **first** run. For fix turns:
      - Either launch a fresh bounded fix thread (`t3_thread_launch` with `notifyOnCompletion: true`), OR
      - Send the fix with `t3_thread_send` and follow it with `t3_thread_wait` (up to `45000` ms; if it returns `next`, end your turn so T3 wakes you). If you message a finished delegated child, `t3_thread_send` starts a new task and returns a `taskId` whose completion wakes you.
+   - **Two-round fix cap and scope breaker:** cap builder-reviewer fix cycles at 2 rounds per deliverable and block fixes that expand past the user's request; at the limit, stop, report what changed and what remains open, and ask the user.
+   - **Worker owns its PR watch:** when a task thread opens or updates a PR, it watches its own PR (`watch_pull_request`) and handles CI or review fixes within the 2-round cap; the Captain watches a PR only when no worker thread owns it.
    - Once fixes pass local verification, run a fresh independent re-check on the updated diff before moving the milestone to the Release Sign-Off Desk.
    - Escalate to the user only when builder and reviewer disagree on product, editorial, or UX calls.
 

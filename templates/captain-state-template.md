@@ -1,7 +1,7 @@
 # Sprint captain state: <Sprint Name>
 
 - Status: `active` | `waiting_for_decision` | `done`
-- Last updated: YYYY-MM-DD HH:MM <time zone> (claims below were true then; check the live state before acting on one)
+- Last updated: YYYY-MM-DD HH:MM <time zone> (update after each milestone or commit, not only on rotation; if a note and the code or commits disagree, trust the code and fix the note)
 - Active Captain thread: `<verbatim T3 thread link>`
 - Rotation count: 1
 - Repo / base commit: `<branch> @ <short-sha>`
@@ -49,7 +49,11 @@
 
 - YYYY-MM-DD: `<concise record of user ruling or architectural decision>`
 
-## 7. Next step (for Captain rotation)
+## 7. Dead ends and what already failed
+
+- `<approach, tool, or command that failed and why, so a switched agent does not retry it>`
+
+## 8. Next step (for Captain rotation)
 
 Write this so a fresh Captain thread can take over without reading prior chat history. Rewrite it from sections 2 and 3 at every rotation:
 1. `<next action>`

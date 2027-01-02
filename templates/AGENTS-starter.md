@@ -39,8 +39,10 @@ Use repo-relative paths here so committing `AGENTS.md` never leaks local usernam
 ## 4. Multi-agent workflow
 
 - One thread, one bounded task. Persist sprint state in `tasks/` and rotate coordinator threads around ~15 turns, ~100 tool calls, or first compaction.
+- **Shared repo memory (never provider-only):** keep standing rules and project memory in the repo (`AGENTS.md`, `tasks/`), never only in provider-local directories (`~/.claude/projects/*/memory/`, `~/.codex/`), so switching between Claude, Codex, and Antigravity never drops context.
+- **Commit-anchored notes and dead ends:** before starting, read the active state file in `tasks/` and recent commits (`git log -n 10 --oneline`). Update the state file after each milestone or commit (not only at session end), including what already failed so the next agent does not repeat dead ends. If a note and the code or commits disagree, trust the code and fix the note.
 - Use deterministic scripts for mechanical checks and fast subagents for read-only searches.
-- Run an independent review on a distinct model family (`delegate_task`) before queuing non-trivial work for human sign-off. If only one provider is enabled (for example, Codex-only), use a fresh read-only review thread with zero builder history and explicitly label the verdict `single-provider review (reduced independence)`.
+- **Three-tier review before shipping or merging:** pure docs PRs (`docs/**` or prose-only markdown) need no cross-model review; small code PRs (scripts, tests, build/check tooling, config) get one fast, read-only review on a distinct model family (`delegate_task`); major releases and critical deploy, write, or security guards get the full 5-lens and 6-false-pass-trap adversarial audit. If only one provider is enabled (for example, Codex-only), use a fresh read-only review thread with zero builder history and explicitly label the verdict `single-provider review (reduced independence)`.
 - Shift left: when the same mechanical mistake happens twice, encode it in a test or script with `--self-test` and remove the prose reminder. When editing skills or `AGENTS.md`, follow `writing-for-agents/SKILL.md`.
 
 ## 5. Sidebar thread groups (optional, T3 Code turn 1)
