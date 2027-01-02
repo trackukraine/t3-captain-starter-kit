@@ -52,6 +52,7 @@
 ## 7. Dead ends and what already failed
 
 - `<approach, tool, or command that failed and why, so a switched agent does not retry it>`
+- *(Promote repeatable cross-sprint mistakes and gotchas into `tasks/MISTAKES.md`.)*
 
 ## 8. Next step (for Captain rotation)
 

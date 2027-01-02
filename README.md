@@ -17,7 +17,7 @@ New to T3 Code? Open [START-HERE.md](./START-HERE.md) for a single paste that le
 - `skills/unslop/SKILL.md`: prose editing skill to remove AI writing tells.
 - `skills/grill-me/`: typed skill that interviews you about a plan, with a recommended answer to every question, before anything is built.
 - `skills/to-questionnaire/`: typed skill that turns questions you can't answer alone into a short form for someone else. Claude Code and Codex start both typed skills only when you ask; Antigravity has no such setting and may start one on its own.
-- `templates/`: drop-in `AGENTS-starter.md`, `CLAUDE-GEMINI-pointer.md`, `captain-state-template.md`, `milestone-spec-template.md`, `DESIGN-starter.md`, `hygiene_gate.py`, `careful_guard.py`, and `hooks-antigravity.json`.
+- `templates/`: drop-in `AGENTS-starter.md`, `CLAUDE-GEMINI-pointer.md`, `captain-state-template.md`, `milestone-spec-template.md`, `mistakes-log-template.md` (pre-seeded `tasks/MISTAKES.md` gotchas), `DESIGN-starter.md`, `hygiene_gate.py`, `careful_guard.py`, and `hooks-antigravity.json`.
 
 ## Provider skill locations
 

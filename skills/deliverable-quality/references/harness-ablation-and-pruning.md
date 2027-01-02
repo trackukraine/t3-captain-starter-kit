@@ -38,7 +38,7 @@ Before keeping a major rewrite of a high-stakes skill (code review, verification
 After a sprint or every 2-3 releases, split discovery from edits:
 
 **Phase 1 (Read-only audit; write ONLY `tasks/<date>-friction-audit.md`):**
-1. Scan recent T3 threads and sprint state files in `tasks/` for mistakes corrected twice or more or recurring manual workarounds.
+1. Scan recent T3 threads, sprint state files in `tasks/`, and `tasks/MISTAKES.md` for mistakes corrected twice or more or recurring manual workarounds.
 2. Route each proposed fix to the lowest permanent layer:
    - Layer 1: build, lint, or test script with `--self-test` (best).
    - Layer 2: lean skill judgment rule or "what usually lies" bullet.
