@@ -25,6 +25,7 @@ Use repo-relative paths here so committing `AGENTS.md` never leaks local usernam
 - Fast lint / typecheck: `[CUSTOMIZE: npm run lint && npm run typecheck]`
 - Tests: `[CUSTOMIZE: npm test]`
 - Hygiene gate: `python3 scripts/hygiene_gate.py .`
+- Public git-history email check (before public pushes/releases; scans all locally reachable refs): `python3 scripts/hygiene_gate.py . --check-git-emails`
 - Dry-run build / verify (default, touches nothing live): `[CUSTOMIZE: npm run build]`
 - Live deploy (human approval required; tie to reviewed build ID): `[CUSTOMIZE: ./deploy.sh --deploy <build-id>]`
 

@@ -9,7 +9,7 @@ verification:
      synthetic bad input (prevents false-pass gates).
 
 Usage:
-  python3 hygiene_gate.py <dir_or_file> [--allow-custom-placeholders] [--no-links]
+  python3 hygiene_gate.py <dir_or_file> [--allow-custom-placeholders] [--no-links] [--check-git-emails] [--allow-email-regex REGEX]
   python3 hygiene_gate.py --self-test
 """
 
@@ -61,6 +61,174 @@ SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
 INLINE_CODE_RE = re.compile(r"(`+)(?:(?!\1).)*\1")
 REF_LINK_RE = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*(\S+)")
 LIST_ITEM_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
+
+DEFAULT_ALLOWED_GIT_EMAIL_PATTERNS = (
+    r"^[^@\s]+@users\.noreply\.github\.com$",
+    r"^noreply@github\.com$",
+    r"^noreply@anthropic\.com$",
+    r"^noreply@openai\.com$",
+)
+TRAILER_LINE_RE = re.compile(
+    r"^[ \t]*(?:Co-authored-by|Signed-off-by|Reviewed-by|Acked-by):[ \t]*(.*)$",
+    re.IGNORECASE,
+)
+ANGLE_EMAIL_RE = re.compile(r"<([^>\s]+)>")
+BARE_EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
+_GIT_OVERRIDE_ENV_VARS = (
+    "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE",
+    "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_PREFIX", "GIT_REPLACE_REF_BASE",
+)
+
+
+def _clean_git_env():
+    env = os.environ.copy()
+    for key in _GIT_OVERRIDE_ENV_VARS:
+        env.pop(key, None)
+    return env
+
+
+def _extract_trailer_emails(body: str):
+    """Extract every angle-bracketed or bare email from commit trailer lines in O(N)."""
+    found = []
+    for line in body.splitlines():
+        m = TRAILER_LINE_RE.match(line)
+        if not m:
+            continue
+        value = m.group(1)
+        extracted = False
+        for addr in ANGLE_EMAIL_RE.findall(value):
+            found.append(addr)
+            extracted = True
+        without_angles = ANGLE_EMAIL_RE.sub(" ", value)
+        for addr in BARE_EMAIL_RE.findall(without_angles):
+            found.append(addr)
+            extracted = True
+        if not extracted and "@" in value:
+            found.append(value.strip())
+    return found
+
+
+def _run_git(args, env):
+    try:
+        return subprocess.run(
+            ["git"] + list(args),
+            capture_output=True, text=True, encoding="utf-8", errors="surrogateescape", env=env,
+        ), None
+    except (OSError, subprocess.SubprocessError) as exc:
+        return None, str(exc)
+
+
+def scan_git_emails(target: pathlib.Path, extra_allow_patterns=None):
+    """Scan all locally reachable git commits, trailers, and tags for non-noreply emails."""
+    raw_patterns = list(DEFAULT_ALLOWED_GIT_EMAIL_PATTERNS) + list(extra_allow_patterns or [])
+    allowed = []
+    for pat in raw_patterns:
+        if not pat:
+            return ["GIT EMAIL CHECK FAILED: empty --allow-email-regex is not allowed"]
+        try:
+            rx = re.compile(pat, re.IGNORECASE)
+        except (re.error, OverflowError) as exc:
+            return [f"GIT EMAIL CHECK FAILED: invalid --allow-email-regex ({exc})"]
+        if rx.fullmatch(""):
+            return [f"GIT EMAIL CHECK FAILED: --allow-email-regex must not match empty string: {pat!r}"]
+        allowed.append(rx)
+
+    git_env = _clean_git_env()
+    cwd = target.parent if target.is_file() else target
+    top, err = _run_git(["-C", str(cwd), "rev-parse", "--show-toplevel"], git_env)
+    if err:
+        return [f"GIT EMAIL CHECK FAILED: could not run git ({err})"]
+    if top.returncode != 0:
+        detail = (top.stderr or top.stdout or "not a git repository").strip()
+        return [f"GIT EMAIL CHECK FAILED: {detail}"]
+
+    repo_root = pathlib.Path(top.stdout.rstrip("\r\n"))
+
+    shallow, err = _run_git(["-C", str(repo_root), "rev-parse", "--is-shallow-repository"], git_env)
+    if err:
+        return [f"GIT EMAIL CHECK FAILED: could not run git ({err})"]
+    if shallow.returncode != 0:
+        detail = (shallow.stderr or shallow.stdout or "shallow check failed").strip()
+        return [f"GIT EMAIL CHECK FAILED: {detail}"]
+    if shallow.stdout.strip().lower() == "true":
+        return ["GIT EMAIL CHECK FAILED: shallow repository omits older history"]
+
+    log_proc, err = _run_git(
+        ["--no-replace-objects", "-C", str(repo_root), "log", "--all", "--format=%H%x00%ae%x00%ce%x00%B%x00"],
+        git_env,
+    )
+    if err:
+        return [f"GIT EMAIL CHECK FAILED: could not run git ({err})"]
+    if log_proc.returncode != 0:
+        detail = (log_proc.stderr or log_proc.stdout or "git log failed").strip()
+        return [f"GIT EMAIL CHECK FAILED: {detail}"]
+
+    def _is_allowed(email: str) -> bool:
+        return any(rx.fullmatch(email) for rx in allowed)
+
+    findings = []
+    seen = set()
+
+    def _record(role: str, ref: str, email: str):
+        cleaned = email.strip().strip("<>").strip()
+        if not cleaned or _is_allowed(cleaned):
+            return
+        key = (role, ref, cleaned.lower())
+        if key in seen:
+            return
+        seen.add(key)
+        findings.append(f"GIT EMAIL LEAK ({role} in {ref}): {cleaned}")
+
+    tokens = log_proc.stdout.split("\x00")
+    # Strip trailing empty token after final NUL terminator (git adds a newline between commits).
+    if tokens and tokens[-1] in ("", "\n", "\r\n"):
+        tokens.pop()
+    if len(tokens) % 4 != 0:
+        return ["GIT EMAIL CHECK FAILED: malformed git log output"]
+
+    for i in range(0, len(tokens), 4):
+        sha = tokens[i].lstrip("\r\n").strip()
+        author_email = tokens[i + 1]
+        committer_email = tokens[i + 2]
+        body = tokens[i + 3]
+        if not sha:
+            findings.append("GIT EMAIL CHECK FAILED: missing commit sha in git log output")
+            continue
+        short_sha = sha[:7]
+        _record("author", short_sha, author_email)
+        _record("committer", short_sha, committer_email)
+        for trailer_email in _extract_trailer_emails(body):
+            _record("trailer", short_sha, trailer_email)
+
+    tag_proc, err = _run_git(
+        [
+            "--no-replace-objects", "-C", str(repo_root),
+            "for-each-ref", "--format=%(objecttype)%00%(refname)%00%(taggeremail)", "refs/tags",
+        ],
+        git_env,
+    )
+    if err:
+        return findings + [f"GIT EMAIL CHECK FAILED: could not run git ({err})"]
+    if tag_proc.returncode != 0:
+        detail = (tag_proc.stderr or tag_proc.stdout or "git for-each-ref failed").strip()
+        return findings + [f"GIT EMAIL CHECK FAILED: {detail}"]
+
+    for line in tag_proc.stdout.splitlines():
+        if not line:
+            continue
+        parts = line.split("\x00")
+        if len(parts) != 3:
+            findings.append(f"GIT EMAIL CHECK FAILED: malformed tag record ({line!r})")
+            continue
+        obj_type, refname, tagger_email = parts
+        if obj_type == "tag":
+            if not tagger_email.strip().strip("<>").strip():
+                findings.append(f"GIT EMAIL CHECK FAILED: annotated tag missing tagger identity ({refname.strip()})")
+            else:
+                _record("tagger", refname.strip(), tagger_email)
+
+    return findings
 
 
 def is_scannable_file(path: pathlib.Path) -> bool:
@@ -431,9 +599,153 @@ def run_self_test():
             print(f"SELF-TEST FAILED: CLI returned {ok_proc.returncode} on clean dir: {ok_proc.stdout}")
             return 1
 
+        # 7. Hermetic git-email history checks (--check-git-emails)
+        git_env = {
+            "PATH": os.environ.get("PATH", ""),
+            "HOME": str(tmp_path),
+            "GIT_CONFIG_GLOBAL": "/dev/null",
+            "GIT_CONFIG_NOSYSTEM": "1",
+        }
+
+        def _make_git_repo(name: str, author_email: str, msg: str, tag_email=None, committer_email=None, light_tag=False):
+            rdir = tmp_path / name
+            rdir.mkdir()
+            (rdir / "ok.md").write_text("Clean.\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(rdir), "init", "-q"], env=git_env, check=True)
+            subprocess.run(["git", "-C", str(rdir), "add", "ok.md"], env=git_env, check=True)
+            c_env = dict(git_env)
+            c_env["GIT_AUTHOR_NAME"] = "Test"
+            c_env["GIT_AUTHOR_EMAIL"] = author_email
+            c_env["GIT_COMMITTER_NAME"] = "Committer"
+            c_env["GIT_COMMITTER_EMAIL"] = committer_email or author_email
+            subprocess.run(
+                ["git", "-C", str(rdir), "commit", "-q", "-m", msg],
+                env=c_env, check=True,
+            )
+            if light_tag:
+                subprocess.run(["git", "-C", str(rdir), "tag", "v0.0.1"], env=git_env, check=True)
+            if tag_email:
+                subprocess.run(
+                    [
+                        "git", "-C", str(rdir),
+                        "-c", "user.name=Tagger",
+                        "-c", f"user.email={tag_email}",
+                        "tag", "-a", "v0.1.0", "-m", "Release",
+                    ],
+                    env=git_env, check=True,
+                )
+            return rdir
+
+        # 7a. Non-git dir fails loudly (no silent pass)
+        ng_findings = scan_git_emails(clean_dir)
+        if not any("GIT EMAIL CHECK FAILED" in x for x in ng_findings):
+            print(f"SELF-TEST FAILED: non-git dir silently passed ({ng_findings})")
+            return 1
+
+        # 7b. Clean noreply repo with lightweight tag passes (also ignores contaminated GIT_DIR)
+        git_clean = _make_git_repo("git_clean", "bot@users.noreply.github.com", "Clean commit", light_tag=True)
+        dirty_env = dict(git_env)
+        dirty_env["GIT_DIR"] = str(tmp_path / "nonexistent-git-dir")
+        gc_proc = subprocess.run(
+            [sys.executable, str(THIS_SCRIPT), str(git_clean), "--check-git-emails"],
+            capture_output=True, text=True, env=dirty_env,
+        )
+        if gc_proc.returncode != 0:
+            print(f"SELF-TEST FAILED: clean git repo failed: {gc_proc.stdout}{gc_proc.stderr}")
+            return 1
+
+        # 7c. Personal author email fails
+        git_bad_author = _make_git_repo("git_bad_author", "alice@example.com", "Bad author")
+        ga_proc = subprocess.run(
+            [sys.executable, str(THIS_SCRIPT), str(git_bad_author), "--check-git-emails"],
+            capture_output=True, text=True, env=git_env,
+        )
+        if ga_proc.returncode == 0 or "GIT EMAIL LEAK (author" not in ga_proc.stdout:
+            print(f"SELF-TEST FAILED: bad author email missed: {ga_proc.stdout}{ga_proc.stderr}")
+            return 1
+
+        # 7d. Committer-only leak fails even with clean author
+        git_bad_committer = _make_git_repo(
+            "git_bad_committer",
+            "bot@users.noreply.github.com",
+            "Bad committer",
+            committer_email="committer@example.com",
+        )
+        gcm_findings = scan_git_emails(git_bad_committer)
+        if not any("GIT EMAIL LEAK (committer" in x and "committer@example.com" in x for x in gcm_findings):
+            print(f"SELF-TEST FAILED: committer-only leak missed ({gcm_findings})")
+            return 1
+
+        # 7e. Multi-address and bare trailer email leaks caught even with clean author/committer
+        git_bad_trailer = _make_git_repo(
+            "git_bad_trailer",
+            "bot@users.noreply.github.com",
+            "Clean header\n\nReviewed-by: A <a@example.com> B <noreply@github.com>\nCo-authored-by: bare@example.com\n",
+        )
+        gt_findings = scan_git_emails(git_bad_trailer)
+        if not (
+            any("a@example.com" in x for x in gt_findings)
+            and any("bare@example.com" in x for x in gt_findings)
+        ):
+            print(f"SELF-TEST FAILED: trailer email leak(s) missed ({gt_findings})")
+            return 1
+
+        # 7f. Annotated tagger email leak caught
+        git_bad_tag = _make_git_repo(
+            "git_bad_tag",
+            "bot@users.noreply.github.com",
+            "Clean commit",
+            tag_email="carol@example.com",
+        )
+        gtag_findings = scan_git_emails(git_bad_tag)
+        if not any("GIT EMAIL LEAK (tagger" in x and "carol@example.com" in x for x in gtag_findings):
+            print(f"SELF-TEST FAILED: tagger email leak missed ({gtag_findings})")
+            return 1
+
+        # 7g. Explicit --allow-email-regex uses fullmatch (suffix attack rejected; exact match passes)
+        suffix_findings = scan_git_emails(
+            _make_git_repo("git_suffix", "evil@example.com.attacker.test", "Suffix attack"),
+            extra_allow_patterns=[r"example\.com"],
+        )
+        if not any("evil@example.com.attacker.test" in x for x in suffix_findings):
+            print(f"SELF-TEST FAILED: allowlist suffix attack bypassed ({suffix_findings})")
+            return 1
+        empty_rx_findings = scan_git_emails(git_clean, extra_allow_patterns=[""])
+        if not any("GIT EMAIL CHECK FAILED" in x for x in empty_rx_findings):
+            print(f"SELF-TEST FAILED: empty allow regex accepted ({empty_rx_findings})")
+            return 1
+        match_empty_findings = scan_git_emails(git_clean, extra_allow_patterns=[".*"])
+        if not any("GIT EMAIL CHECK FAILED" in x for x in match_empty_findings):
+            print(f"SELF-TEST FAILED: wildcard empty-matching regex accepted ({match_empty_findings})")
+            return 1
+        allow_proc = subprocess.run(
+            [
+                sys.executable, str(THIS_SCRIPT), str(git_bad_author),
+                "--check-git-emails", "--allow-email-regex", r"^alice@example\.com$",
+            ],
+            capture_output=True, text=True, env=git_env,
+        )
+        if allow_proc.returncode != 0:
+            print(f"SELF-TEST FAILED: allow-email-regex failed: {allow_proc.stdout}{allow_proc.stderr}")
+            return 1
+
+        # 7h. Shallow clone refused (no silent pass on truncated history)
+        git_shallow = tmp_path / "git_shallow"
+        subprocess.run(
+            ["git", "clone", "-q", "--depth", "1", f"file://{git_clean}", str(git_shallow)],
+            env=git_env, check=True,
+        )
+        sh_findings = scan_git_emails(git_shallow)
+        if not any("shallow repository" in x for x in sh_findings):
+            print(f"SELF-TEST FAILED: shallow repo silently passed ({sh_findings})")
+            return 1
+
+        git_checks_count = 8
+
     print(
         f"SELF-TEST PASS: {len(fault_cases)} fault mutations + non-UTF8 + {symlink_status} + "
-        f"{unreadable_status} + empty-dir guard + clean edge-case fixture + CLI exit codes all verified."
+        f"{unreadable_status} + empty-dir guard + clean edge-case fixture + "
+        f"{git_checks_count} git-email checks + CLI exit codes all verified."
     )
     return 0
 
@@ -444,12 +756,17 @@ def main():
     parser.add_argument("--self-test", action="store_true", help="Run mutation self-tests proving checks catch faults")
     parser.add_argument("--allow-custom-placeholders", action="store_true", help="Allow template customize markers")
     parser.add_argument("--no-links", action="store_true", help="Skip relative markdown link checks")
+    parser.add_argument("--check-git-emails", action="store_true", help="Scan all git commits, trailers, and tags for non-noreply emails")
+    parser.add_argument("--allow-email-regex", action="append", default=[], help="Extra allowed email regex (requires --check-git-emails)")
     args = parser.parse_args()
 
     if args.self_test:
-        if args.target:
-            parser.error("Do not pass a target path together with --self-test.")
+        if args.target or args.allow_email_regex:
+            parser.error("Do not pass a target path or --allow-email-regex together with --self-test.")
         sys.exit(run_self_test())
+
+    if args.allow_email_regex and not args.check_git_emails:
+        parser.error("--allow-email-regex requires --check-git-emails.")
 
     if not args.target:
         parser.error("Provide a target path or pass --self-test.")
@@ -460,13 +777,17 @@ def main():
         sys.exit(1)
 
     findings, count = run_scan(target, allow_custom=args.allow_custom_placeholders, check_links=not args.no_links)
+    git_note = ""
+    if args.check_git_emails:
+        findings.extend(scan_git_emails(target, extra_allow_patterns=args.allow_email_regex))
+        git_note = " + git emails"
     if findings:
-        print(f"FAIL: {len(findings)} issue(s) across {count} file(s):")
+        print(f"FAIL: {len(findings)} issue(s) across {count} file(s){git_note}:")
         for item in findings:
             print(f"  - {item}")
         sys.exit(1)
 
-    print(f"PASS: 0 issues across {count} file(s).")
+    print(f"PASS: 0 issues across {count} file(s){git_note}.")
     sys.exit(0)
 
 
