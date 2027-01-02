@@ -1,0 +1,5 @@
+interface:
+  display_name: "To Questionnaire"
+  short_description: "Turn open questions into a form for one person"
+policy:
+  allow_implicit_invocation: false

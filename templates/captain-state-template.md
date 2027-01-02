@@ -1,7 +1,7 @@
 # Sprint captain state: <Sprint Name>
 
 - Status: `active` | `waiting_for_decision` | `done`
-- Last updated: YYYY-MM-DD HH:MM
+- Last updated: YYYY-MM-DD HH:MM <time zone> (claims below were true then; check the live state before acting on one)
 - Active Captain thread: `<verbatim T3 thread link>`
 - Rotation count: 1
 - Repo / base commit: `<branch> @ <short-sha>`
@@ -51,7 +51,7 @@
 
 ## 7. Next step (for Captain rotation)
 
-Write this so a fresh Captain thread can take over without reading prior chat history:
+Write this so a fresh Captain thread can take over without reading prior chat history. Rewrite it from sections 2 and 3 at every rotation:
 1. `<next action>`
 2. `<threads currently awaited>`
 3. `<open blockers or Sign-Off Desk items pending>`

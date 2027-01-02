@@ -15,6 +15,8 @@ New to T3 Code? Open [START-HERE.md](./START-HERE.md) for a single paste that le
 - `skills/deliverable-quality/`: lean router (`SKILL.md`) plus 3 references for UI craft, 5-lens code audits, blind-first document audits, and harness cleanup.
 - `skills/writing-for-agents/`: reference (`SKILL.md` + `SKILL-MECHANICS.md`) for writing sharp skills, `AGENTS.md`, and context pointers without context bloat.
 - `skills/unslop/SKILL.md`: prose editing skill to remove AI writing tells.
+- `skills/grill-me/`: typed skill that interviews you about a plan, with a recommended answer to every question, before anything is built.
+- `skills/to-questionnaire/`: typed skill that turns questions you can't answer alone into a short form for someone else. Claude Code and Codex start both typed skills only when you ask; Antigravity has no such setting and may start one on its own.
 - `templates/`: drop-in `AGENTS-starter.md`, `CLAUDE-GEMINI-pointer.md`, `captain-state-template.md`, `milestone-spec-template.md`, `DESIGN-starter.md`, `hygiene_gate.py`, `careful_guard.py`, and `hooks-antigravity.json`.
 
 ## Provider skill locations
@@ -34,7 +36,7 @@ KIT="/path/to/t3-captain-starter-kit"
 
 # 1. Check for existing skill folders or symlinks (including dangling symlinks) before copying
 for dir in .agents/skills .claude/skills; do
-  for s in whiphand deliverable-quality writing-for-agents unslop; do
+  for s in whiphand deliverable-quality writing-for-agents unslop grill-me to-questionnaire; do
     if [ -e "$dir/$s" ] || [ -L "$dir/$s" ]; then
       echo "COLLISION: $dir/$s already exists (preserve customizations and get explicit approval before replacing)"
     fi
@@ -45,7 +47,7 @@ done
 #    and mirror into .claude/skills (Claude Code). Never replace an existing folder or symlink
 #    without both preserving any custom edits and getting explicit approval first.
 mkdir -p .agents/skills .claude/skills
-for s in whiphand deliverable-quality writing-for-agents unslop; do
+for s in whiphand deliverable-quality writing-for-agents unslop grill-me to-questionnaire; do
   [ -e ".agents/skills/$s" ] || [ -L ".agents/skills/$s" ] || cp -R "$KIT/skills/$s" ".agents/skills/$s"
   [ -e ".claude/skills/$s" ] || [ -L ".claude/skills/$s" ] || cp -R "$KIT/skills/$s" ".claude/skills/$s"
 done
@@ -59,6 +61,8 @@ Next, open T3 Code and run Prompts 1, 2, and 3 from [PROMPTS.md](./PROMPTS.md).
 
 `careful_guard.py` is a safety net, not a sandbox. It catches many destructive shell commands but cannot catch every one, so keep backups and review what your agents run.
 
-## License
+## Credits and license
 
-[MIT](./LICENSE)
+`grill-me`, `to-questionnaire`, and `writing-for-agents` are adapted from Matt Pocock's [mattpocock/skills](https://github.com/mattpocock/skills) (MIT, copyright notice in each skill folder). Whip Hand's debugging and handoff rules borrow from his `diagnosing-bugs` and `handoff` skills.
+
+Everything else: [MIT](./LICENSE)

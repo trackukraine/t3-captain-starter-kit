@@ -18,7 +18,11 @@ No milestone or non-trivial change ships on self-review alone.
 
 ## 2. Root-cause gate and stuck-bug rule (2-model diagnosis)
 
-Reproduce and prove root cause with a command or minimal test before editing code (never guess-and-patch). If a bug survives 2 failed fix attempts on the same model, stop iterating on it:
+Reproduce and prove root cause with a command or minimal test before editing code (never guess-and-patch):
+- **Red command first:** before forming a theory, name and run one fast, repeatable command that fails on this exact symptom, and show its output with secrets redacted. The same command must pass after the fix. If you cannot build one, say what you tried and what you need.
+- **Prove the break landed:** when you break code or a fixture on purpose to test a check (including `--self-test` cases), diff it against a clean copy before trusting the failure, and confirm the check failed for that reason. Then restore it and watch the check pass.
+
+If a bug survives 2 failed fix attempts on the same model, stop iterating on it:
 1. Run an independent diagnosis on 2 distinct models in parallel (not a 4-model council on routine work).
 2. Isolate the first concrete factual disagreement between their hypotheses.
 3. Verify that disagreement experimentally with a command or minimal repro instead of voting.

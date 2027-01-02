@@ -31,9 +31,9 @@ Once I answer:
 1. Check for collisions across existing instruction files (`AGENTS.md`, `AGENTS.override.md`, `CLAUDE.md`, `GEMINI.md`), skill folders or symlinks (including dangling symlinks), and script/hook paths. Preserve existing customizations and ask for my explicit approval before overwriting or replacing any existing file, directory, or symlink.
 2. Register or update projects with `t3_project_create` / `t3_project_update`.
 3. Create or merge one canonical `AGENTS.md` (repo-relative paths, build/test commands, lock roots, live targets, sidebar thread groups table with exact UUIDs/icons if wanted, escalation rules) and short `CLAUDE.md` and `GEMINI.md` pointers to it (flag any `AGENTS.override.md` that could shadow `AGENTS.md` in Codex).
-4. Install `whiphand`, `deliverable-quality`, `writing-for-agents`, and `unslop` into the chosen skill directories for every enabled provider (for Codex global install, default to `~/.agents/skills/` and avoid duplicating skills already in `~/.codex/skills/`). If I chose global install, update any skill paths in my prompts/pointers to match.
+4. Install `whiphand`, `deliverable-quality`, `writing-for-agents`, `unslop`, `grill-me`, and `to-questionnaire` into the chosen skill directories for every enabled provider (for Codex global install, default to `~/.agents/skills/` and avoid duplicating skills already in `~/.codex/skills/`). If I chose global install, update any skill paths in my prompts/pointers to match.
 5. Copy `captain-state-template.md` -> `tasks/_CAPTAIN_TEMPLATE.md`, `milestone-spec-template.md` -> `tasks/_MILESTONE_SPEC_TEMPLATE.md`, `hygiene_gate.py` -> `scripts/hygiene_gate.py`, and `DESIGN-starter.md` -> `DESIGN.md` if UI. Run `python3 scripts/hygiene_gate.py --self-test` to verify it passes. Optional (only if using Antigravity or Claude Code with a POSIX shell such as macOS/Linux/WSL/Git Bash; skip on native PowerShell/`cmd.exe` and do NOT wire into Codex `.codex/hooks.json` because Codex currently ignores `permissionDecision: "ask"`): copy `careful_guard.py` -> `scripts/careful_guard.py`, wire `.agents/hooks.json` from `templates/hooks-antigravity.json` (noting Antigravity fails open on workspace hook execution errors) and/or `PreToolUse` `Bash` in `.claude/settings.json` (with `--format claude`), and run `python3 scripts/careful_guard.py --self-test` to verify it passes.
-6. Run a fresh-session check (or give me a 3-point check for a fresh thread per enabled provider): confirm all four skills appear exactly once, the intended `AGENTS.md` loads without being shadowed by `AGENTS.override.md`, and any enabled provider hooks/settings are active.
+6. Run a fresh-session check (or give me a 3-point check for a fresh thread per enabled provider): confirm `whiphand`, `deliverable-quality`, `writing-for-agents`, and `unslop` appear exactly once, `grill-me` and `to-questionnaire` can be started by name (Claude Code hides them from the agent's own skill list on purpose), the intended `AGENTS.md` loads without being shadowed by `AGENTS.override.md`, and any enabled provider hooks/settings are active.
 7. Report clickable file paths for everything created or changed.
 ```
 
@@ -74,7 +74,7 @@ Map my active workstreams into clean, idle T3 threads so nothing starts running 
 
 ## Prompt 4: Plan a wave spec (audit + spec file only)
 
-*Run this before multi-milestone coding so builders have explicit owned files and verify commands.*
+*Run this before multi-milestone coding so builders have explicit owned files and verify commands. If the goal still has open decisions, start `grill-me` first (`/grill-me` in Claude Code, `$grill-me` in Codex).*
 
 ```text
 Run a planning pass for [project / goal] using `tasks/_MILESTONE_SPEC_TEMPLATE.md`. Keep the codebase read-only: write ONLY the spec report at `tasks/<date>-<wave>-spec.md` and defer all code, config, and deploy changes until I approve.
