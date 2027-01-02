@@ -15,6 +15,8 @@ Use repo-relative paths here so committing `AGENTS.md` never leaks local usernam
 - Writer lock roots (1 writer per root unless using git worktrees):
   - `[CUSTOMIZE: . (primary repo root)]`
   - `[CUSTOMIZE: docs/ or sibling build root if separate]`
+- Shared live targets (1 release or push at a time):
+  - `[CUSTOMIZE: production hosting / main branch / shared database]`
 - Installed skills: `.agents/skills/` (mirrored to `.claude/skills/` for Claude Code, or global per provider table).
 
 ## 2. Standard commands (run before handing back)
@@ -23,8 +25,8 @@ Use repo-relative paths here so committing `AGENTS.md` never leaks local usernam
 - Fast lint / typecheck: `[CUSTOMIZE: npm run lint && npm run typecheck]`
 - Tests: `[CUSTOMIZE: npm test]`
 - Hygiene gate: `python3 scripts/hygiene_gate.py .`
-- Dry-run build / verify: `[CUSTOMIZE: npm run build]`
-- Live deploy (human approval required): `[CUSTOMIZE: ./deploy.sh]`
+- Dry-run build / verify (default, touches nothing live): `[CUSTOMIZE: npm run build]`
+- Live deploy (human approval required; tie to reviewed build ID): `[CUSTOMIZE: ./deploy.sh --deploy <build-id>]`
 
 ## 3. Hard guardrails (never violate without explicit approval)
 
@@ -39,9 +41,20 @@ Use repo-relative paths here so committing `AGENTS.md` never leaks local usernam
 - One thread, one bounded task. Persist sprint state in `tasks/` and rotate coordinator threads around ~15 turns, ~100 tool calls, or first compaction.
 - Use deterministic scripts for mechanical checks and fast subagents for read-only searches.
 - Run an independent review on a distinct model family (`delegate_task`) before queuing non-trivial work for human sign-off. If only one provider is enabled (for example, Codex-only), use a fresh read-only review thread with zero builder history and explicitly label the verdict `single-provider review (reduced independence)`.
-- Shift left: when the same mechanical mistake happens twice, encode it in a test or script with `--self-test` and remove the prose reminder.
+- Shift left: when the same mechanical mistake happens twice, encode it in a test or script with `--self-test` and remove the prose reminder. When editing skills or `AGENTS.md`, follow `writing-for-agents/SKILL.md`.
 
-## 5. Output style
+## 5. Sidebar thread groups (optional, T3 Code turn 1)
+
+On the first turn of a new top-level T3 Code thread (skip subagents and delegates), group it with `t3_thread_group` (`action: "group"`) using the exact `id`, `name`, and `icon` below so matching threads share one group. Replace the placeholder UUIDs once with generated UUIDs (`uuidgen`):
+
+| Area | `group` object for `t3_thread_group` |
+|---|---|
+| Engineering / builds | `{"id":"[CUSTOMIZE: uuid-1]","name":"Engineering","icon":{"kind":"lucide","name":"code","color":"blue"}}` |
+| Research / specs | `{"id":"[CUSTOMIZE: uuid-2]","name":"Research","icon":{"kind":"lucide","name":"file-text","color":"green"}}` |
+| Coordination / Captain | `{"id":"[CUSTOMIZE: uuid-3]","name":"Coordination","icon":{"kind":"lucide","name":"compass","color":"amber"}}` |
+| Tools / skills | `{"id":"[CUSTOMIZE: uuid-4]","name":"Tools","icon":{"kind":"lucide","name":"wrench","color":"teal"}}` |
+
+## 6. Output style
 
 - Plain, concise English. No filler, slogans, or em-dashes.
 - In chat replies, link files you created, edited, or cited by absolute path so they open in T3 Code; inside committed repo files, keep links repo-relative.

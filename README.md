@@ -13,6 +13,7 @@ New to T3 Code? Open [START-HERE.md](./START-HERE.md) for a single paste that le
 - [PROMPTS.md](./PROMPTS.md): 11 copy-paste prompts across Track A (Day-1 setup and sprint execution) and Track B (skill cleanup, UI craft, adversarial audits, tool triage, and friction audits).
 - `skills/whiphand/`: Whip Hand lean router (`SKILL.md`) plus 4 phase-loaded references for multi-thread sprint coordination.
 - `skills/deliverable-quality/`: lean router (`SKILL.md`) plus 3 references for UI craft, 5-lens code audits, blind-first document audits, and harness cleanup.
+- `skills/writing-for-agents/`: reference (`SKILL.md` + `SKILL-MECHANICS.md`) for writing sharp skills, `AGENTS.md`, and context pointers without context bloat.
 - `skills/unslop/SKILL.md`: prose editing skill to remove AI writing tells.
 - `templates/`: drop-in `AGENTS-starter.md`, `CLAUDE-GEMINI-pointer.md`, `captain-state-template.md`, `milestone-spec-template.md`, `DESIGN-starter.md`, `hygiene_gate.py`, `careful_guard.py`, and `hooks-antigravity.json`.
 
@@ -33,7 +34,7 @@ KIT="/path/to/t3-captain-starter-kit"
 
 # 1. Check for existing skill folders or symlinks (including dangling symlinks) before copying
 for dir in .agents/skills .claude/skills; do
-  for s in whiphand deliverable-quality unslop; do
+  for s in whiphand deliverable-quality writing-for-agents unslop; do
     if [ -e "$dir/$s" ] || [ -L "$dir/$s" ]; then
       echo "COLLISION: $dir/$s already exists (preserve customizations and get explicit approval before replacing)"
     fi
@@ -44,7 +45,7 @@ done
 #    and mirror into .claude/skills (Claude Code). Never replace an existing folder or symlink
 #    without both preserving any custom edits and getting explicit approval first.
 mkdir -p .agents/skills .claude/skills
-for s in whiphand deliverable-quality unslop; do
+for s in whiphand deliverable-quality writing-for-agents unslop; do
   [ -e ".agents/skills/$s" ] || [ -L ".agents/skills/$s" ] || cp -R "$KIT/skills/$s" ".agents/skills/$s"
   [ -e ".claude/skills/$s" ] || [ -L ".claude/skills/$s" ] || cp -R "$KIT/skills/$s" ".claude/skills/$s"
 done

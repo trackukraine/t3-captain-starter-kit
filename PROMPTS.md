@@ -25,15 +25,15 @@ Then ask me up to 6 concise questions:
 - Project-scoped (`.agents/skills/` + `.claude/skills/`) vs. global skill install (`~/.agents/skills/` for Codex, `~/.gemini/config/skills/` for Antigravity, `~/.claude/skills/` for Claude Code), and whether to copy or symlink per the kit's provider table.
 - Hard escalation rules (live deploys, pushes to main, deletes, domain rules).
 - Whether this is a web/UI project that should get `DESIGN.md` from `templates/DESIGN-starter.md`.
-- Any standing coding or writing preferences.
+- Any standing coding/writing preferences or sidebar thread groups I want (`t3_thread_group`, e.g., Engineering, Research, Coordination, Tools).
 
 Once I answer:
 1. Check for collisions across existing instruction files (`AGENTS.md`, `AGENTS.override.md`, `CLAUDE.md`, `GEMINI.md`), skill folders or symlinks (including dangling symlinks), and script/hook paths. Preserve existing customizations and ask for my explicit approval before overwriting or replacing any existing file, directory, or symlink.
 2. Register or update projects with `t3_project_create` / `t3_project_update`.
-3. Create or merge one canonical `AGENTS.md` (repo-relative paths, build/test commands, lock roots, escalation rules) and short `CLAUDE.md` and `GEMINI.md` pointers to it (flag any `AGENTS.override.md` that could shadow `AGENTS.md` in Codex).
-4. Install `whiphand`, `deliverable-quality`, and `unslop` into the chosen skill directories for every enabled provider (for Codex global install, default to `~/.agents/skills/` and avoid duplicating skills already in `~/.codex/skills/`). If I chose global install, update any skill paths in my prompts/pointers to match.
+3. Create or merge one canonical `AGENTS.md` (repo-relative paths, build/test commands, lock roots, live targets, sidebar thread groups table with exact UUIDs/icons if wanted, escalation rules) and short `CLAUDE.md` and `GEMINI.md` pointers to it (flag any `AGENTS.override.md` that could shadow `AGENTS.md` in Codex).
+4. Install `whiphand`, `deliverable-quality`, `writing-for-agents`, and `unslop` into the chosen skill directories for every enabled provider (for Codex global install, default to `~/.agents/skills/` and avoid duplicating skills already in `~/.codex/skills/`). If I chose global install, update any skill paths in my prompts/pointers to match.
 5. Copy `captain-state-template.md` -> `tasks/_CAPTAIN_TEMPLATE.md`, `milestone-spec-template.md` -> `tasks/_MILESTONE_SPEC_TEMPLATE.md`, `hygiene_gate.py` -> `scripts/hygiene_gate.py`, and `DESIGN-starter.md` -> `DESIGN.md` if UI. Run `python3 scripts/hygiene_gate.py --self-test` to verify it passes. Optional (only if using Antigravity or Claude Code with a POSIX shell such as macOS/Linux/WSL/Git Bash; skip on native PowerShell/`cmd.exe` and do NOT wire into Codex `.codex/hooks.json` because Codex currently ignores `permissionDecision: "ask"`): copy `careful_guard.py` -> `scripts/careful_guard.py`, wire `.agents/hooks.json` from `templates/hooks-antigravity.json` (noting Antigravity fails open on workspace hook execution errors) and/or `PreToolUse` `Bash` in `.claude/settings.json` (with `--format claude`), and run `python3 scripts/careful_guard.py --self-test` to verify it passes.
-6. Run a fresh-session check (or give me a 3-point check for a fresh thread per enabled provider): confirm all three skills appear exactly once, the intended `AGENTS.md` loads without being shadowed by `AGENTS.override.md`, and any enabled provider hooks/settings are active.
+6. Run a fresh-session check (or give me a 3-point check for a fresh thread per enabled provider): confirm all four skills appear exactly once, the intended `AGENTS.md` loads without being shadowed by `AGENTS.override.md`, and any enabled provider hooks/settings are active.
 7. Report clickable file paths for everything created or changed.
 ```
 
@@ -106,10 +106,10 @@ Start by checking `orchestrator_capabilities`, verifying that the chosen worktre
 ## Prompt 6: Harness ablation and skill cleanup (audit + report only)
 
 ```text
-Run a harness ablation audit following `deliverable-quality/references/harness-ablation-and-pruning.md` (Phase 1 only). Keep all code, rules, skills, plugins, and MCP configs read-only: write ONLY the proposed plan to `tasks/<date>-harness-ablation.md` and wait for my approval before modifying or removing anything.
+Run a harness ablation audit following `deliverable-quality/references/harness-ablation-and-pruning.md` (Phase 1 only) and `writing-for-agents/SKILL.md`. Keep all code, rules, skills, plugins, and MCP configs read-only: write ONLY the proposed plan to `tasks/<date>-harness-ablation.md` and wait for my approval before modifying or removing anything.
 
 1. Inventory instruction files, skills, synced copies, global plugins, and MCPs across my workspace and home directory (`AGENTS.md`, `AGENTS.override.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.agents/skills/`, `.claude/skills/`, `~/.gemini/config/skills/`, `~/.claude/`, `~/.agents/skills/`, `~/.codex/`, `t3_mcp_servers_read`). Report file counts and byte footprint by layer.
-2. Flag contradictions, duplicated rules, skills over ~80 lines in `SKILL.md`, prose rules that belong in a `--self-test` script, and unused plugins/MCPs.
+2. Flag contradictions, duplicated rules, router `SKILL.md` files over ~50 lines or single-phase skills over ~65 lines (definitely > 80 lines), manual-only skills that should be user-invoked (Claude Code `disable-model-invocation: true`, Codex `agents/openai.yaml` `policy.allow_implicit_invocation: false`), weak context pointers, prose rules that belong in a `--self-test` script, and unused plugins/MCPs.
 3. Save the plan to `tasks/<date>-harness-ablation.md` and wait for my approval before making any other edits.
 ```
 

@@ -24,6 +24,7 @@
 | `[live site, protected branch, or shared dataset]` | *(free)* | - | no | - |
 
 - Current heavy-job count: `0 / 2`
+- Provider cooldowns / fallback order: *(none active)*
 
 ## 3. Milestone and cross-model audit tracker
 
@@ -34,15 +35,15 @@
 
 ## 4. Release Sign-Off Desk (batch live approvals here)
 
-| Milestone | What changed | Dry-run + audit verdict | Live command / merge action | Rollback command / backup path | Approved? |
+| Milestone | What changed | Dry-run + audit verdict | Reviewed build ID / live command | Rollback command / backup path | Approved? |
 |---|---|---|---|---|---|
 | *(none ready yet)* | - | - | - | - | `pending` |
 
 ## 5. Deploy-to-staging map (for safe cleanup)
 
-| Release timestamp | Target | Commit / version | Dry-run / staging dir | Cleanup status |
-|---|---|---|---|---|
-| *(none yet)* | - | - | - | - |
+| Release timestamp | Target | Commit / version | Dry-run / staging dir | Rollback backup path | Cleanup status |
+|---|---|---|---|---|---|
+| *(none yet)* | - | - | - | - | - |
 
 ## 6. Key decisions made
 

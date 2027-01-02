@@ -10,12 +10,12 @@ Run a two-phase ablation workflow so auditing never modifies your workspace unap
 
 **Phase 1 (Read-only audit and written proposal; write ONLY `tasks/<date>-harness-ablation.md`):**
 1. **Measure footprint by layer:** count files and bytes across `AGENTS.md`, `AGENTS.override.md`, provider rule files (`CLAUDE.md`, `GEMINI.md`, `.cursorrules`), project skills (`.agents/skills/`, `.claude/skills/`), global skills (`~/.gemini/config/skills/`, `~/.claude/skills/`, `~/.agents/skills/`, `~/.codex/skills/`), plugins, and `t3_mcp_servers_read`.
-2. **Identify contradictions and duplication:** flag overlapping rule files, stale or diverged skill copies, fat `SKILL.md` files over ~50-80 lines, prose rules that belong in a `--self-test` script, and zero-use plugins or global MCPs.
+2. **Identify contradictions and duplication:** flag overlapping rule files, stale or diverged skill copies, router `SKILL.md` files over ~50 lines or single-phase skills over ~65 lines (definitely > 80 lines), prose rules that belong in a `--self-test` script, and zero-use plugins or global MCPs.
 3. **Write the proposal:** save concrete recommended edits and deletions to `tasks/<date>-harness-ablation.md` and wait for explicit approval before changing any rule, skill, plugin, or MCP config.
 
 **Phase 2 (Apply approved changes after explicit user sign-off):**
 1. **Deduplicate rules and skills:** make `AGENTS.md` the single canonical rule file, reduce `CLAUDE.md` and `GEMINI.md` to short pointers (or `@AGENTS.md` imports), and remove approved stale/diverged skill copies so every provider reads the same version.
-2. **Convert fat skills to progressive disclosure:** keep `SKILL.md` under ~50 lines (purpose, hard rules, routing table) and move phase-specific checklists into `references/*.md` loaded only when needed.
+2. **Convert fat skills to progressive disclosure:** follow `../../writing-for-agents/SKILL.md` and `../../writing-for-agents/SKILL-MECHANICS.md` (keep router `SKILL.md` files under ~50 lines and single-phase skills under ~65 lines; move phase-specific checklists into `references/*.md`; make manual-only skills user-invoked where supported, e.g., Claude Code `disable-model-invocation: true` or Codex `agents/openai.yaml` `policy.allow_implicit_invocation: false`).
 3. **Prune unused plugins and MCPs:** disable approved zero-use global plugins, park rarely used MCPs, and scope project-only MCPs via `projectId` in T3 Code instead of loading them globally.
 
 ## 2. Shift left (skills = judgment, scripts = mechanical rules)

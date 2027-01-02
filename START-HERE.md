@@ -10,7 +10,7 @@ Read `/path/to/t3-captain-starter-kit` (start with `README.md`, `T3-CHEATSHEET.m
 
 Help me set up T3 Code in three steps:
 1. Inspect my setup (`orchestrator_capabilities`, `t3_project_list`, `t3_mcp_servers_read`) without changing anything yet.
-2. Ask me the short setup questions from Prompt 1 (projects, builder vs. reviewer models, project vs. global skill install, escalation rules, and whether this is a UI project that needs `DESIGN.md`).
+2. Ask me the short setup questions from Prompt 1 (projects, builder vs. reviewer models, project vs. global skill install, escalation rules, sidebar thread groups, and whether this is a UI project that needs `DESIGN.md`).
 3. Once I answer, check for existing instruction/skill/hook collisions (preserving customizations and asking before replacing anything), install the skills for my enabled providers, create or merge `AGENTS.md` plus short `CLAUDE.md` and `GEMINI.md` pointers, copy the templates (`scripts/hygiene_gate.py`, and optional `scripts/careful_guard.py` PreToolUse hook for Antigravity and Claude Code only, not Codex), verify the installation in a fresh session, and walk me into Prompt 2 (MCP servers) and Prompt 3 (existing workstreams).
 ```
 
